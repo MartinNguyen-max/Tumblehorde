@@ -23,10 +23,12 @@ const TALK_SHARE = 0.8;
 /** The skip hint shows for the first seconds of a scene, and whenever Space is held. */
 const SKIP_HINT_TIME = 4;
 
+/** A beat with words stays at least as long as it takes to read them, even when it sets its own duration. */
 function beatDuration(beat: Beat): number {
-  if (beat.duration !== undefined) return beat.duration;
   const text = beat.say?.text ?? beat.narrate ?? beat.letter;
-  return text ? lineDuration(text) * (beat.letter ? 2 : 1) : PAUSE_BEAT;
+  const reading = text ? lineDuration(text) * (beat.letter ? 2 : 1) : 0;
+  if (beat.duration !== undefined) return Math.max(beat.duration, reading);
+  return text ? reading : PAUSE_BEAT;
 }
 
 function setTalking(stage: Stage, who: string, on: boolean): void {
