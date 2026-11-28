@@ -42,12 +42,14 @@ async function boot(): Promise<void> {
     canvas,
     sound: new CinematicAudio(audio),
     onExit: () => showLanding(),
-    startBattle: (settings, onEnd, objective) => {
+    startBattle: (settings, onEnd, objective, forcedView) => {
       const session = new LocalSession(settings, 0);
       startSession(session, () => undefined, (view) => {
         endStoryBattle();
         onEnd(view);
       });
+      // Set after the controller has read the saved view, and not saved: only this battle is forced.
+      if (forcedView) camera.setMode(forcedView);
       hud.setStory(objective ? { objective } : null, settings.prepareTime ?? MATCH.prepareTime);
       input.requestLock();
       return session;

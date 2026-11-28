@@ -105,8 +105,8 @@ export const STORY_BATTLE = {
   khanToughness: 2.5,
   /** Hrolf's best men, if he was spared. */
   hrolfBand: 24,
-  /** Cassian alone, up the street to Livia, against this many. */
-  streetMongols: 5,
+  /** Cassian alone, up the street to Livia: the Mongols come in waves of five, and the last wave is the last. */
+  streetWave: { every: 15, count: 5, waves: 2 },
   /** The five in the street: half-starved looters, not the Khan's best. */
   looters: { hp: 0.5, damage: 0.3 },
   /** The last patrol: a handful of men against the Greeks, who keep coming. */
@@ -157,6 +157,8 @@ export const STORY_BATTLE = {
   risenStand: 70,
   /** The ship: the wizard alone, hard to kill but not unkillable, and the son's old companion. */
   wizardKit: { hp: 2600, damage: 2.4, block: 0.4 },
+  /** Near the end the wizard calls two of the dead up onto the deck beside him: ordinary dead, not the risen of the square. */
+  wizardSummons: { atHealth: 0.2, count: 2 },
   companionKit: { hp: 500, damage: 1.2, block: 0.3 },
   /** After the feast: what is left of the three peoples. */
   survivors: 16,
@@ -198,7 +200,8 @@ interface Side {
   arriveAt?: number;
   style?: BotStyle;
   commanderToughness?: number;
-  reinforce?: { every: number; count: number };
+  reinforce?: { every: number; count: number; waves?: number };
+  summon?: { by: number; atHealth: number; count: number };
   horde?: { hp: number; damage: number };
   /** All soldiers ride (the Mongols). */
   mounted?: boolean;
@@ -299,6 +302,7 @@ function army(side: Side): ArmySetup {
   if (side.style) setup.style = side.style;
   if (side.commanderToughness) setup.commanderToughness = side.commanderToughness;
   if (side.reinforce) setup.reinforce = side.reinforce;
+  if (side.summon) setup.summon = side.summon;
   if (side.horde) setup.horde = side.horde;
   if (side.startOrder) setup.startOrder = side.startOrder;
   if (side.startFormation) setup.startFormation = side.startFormation;
@@ -316,6 +320,8 @@ function raiders(name: string, faction: Faction, soldiers: number, spawn: MapPoi
 
 /** The hints of each battle: the first fights teach the orders the story needs. */
 const TUTORIALS: Partial<Record<ChapterId, readonly TutorialStep[]>> = {
+  'the-gate': [{ text: 'Tight streets: first person for this fight. Press T, or pick the view in the pause screen, to change it.', points: null, done: { seconds: 9 } }],
+  sewers: [{ text: 'The tunnels are tight: first person for this fight. Press T, or pick the view in the pause screen, to change it.', points: null, done: { seconds: 9 } }],
   'the-risen': [{ text: 'They cannot be killed. Keep 2 held down for a tight formation and hold as long as you can.', points: 'hold', done: { seconds: 10 } }],
   'the-ship': [{ text: 'Two against one. Rufus draws the wizard; strike when he turns his back.', points: null, done: { seconds: 8 } }],
   'forest-road': [
@@ -508,7 +514,7 @@ function buildBattle(chapter: ChapterId, save: CampaignSave): CampaignBattle | n
     case 'the-gate': {
       // Alone: the legion holds the gate behind him while he runs up the street to her house.
       const me = cassian(save, chapter, CAPITAL_POINTS.gate, [], false);
-      const street = army({ name: 'Mongols', team: 1, faction: 'bandit', soldiers: STORY_BATTLE.streetMongols, spawn: CAPITAL_POINTS.street, style: 'rush', horde: STORY_BATTLE.looters, color: PEOPLE_COLORS.mongol, looks: { soldier: STORY_LOOKS.mongol } });
+      const street = army({ name: 'Mongols', team: 1, faction: 'bandit', soldiers: STORY_BATTLE.streetWave.count, spawn: CAPITAL_POINTS.street, style: 'rush', horde: STORY_BATTLE.looters, reinforce: STORY_BATTLE.streetWave, color: PEOPLE_COLORS.mongol, looks: { soldier: STORY_LOOKS.mongol } });
       return { ...base, time: 'night', settings: settings('city', [me.setup, street], 0), legionNames: [] };
     }
     case 'last-patrol': {
@@ -741,14 +747,32 @@ function theRisen(save: CampaignSave, base: Omit<CampaignBattle, 'settings' | 'l
   return { ...base, goal: { kind: 'lastStand', seconds: STORY_BATTLE.risenStand }, time: 'night', onLoss: 'continue', settings: settings('city', armies, 0), legionNames: [] };
 }
 
-/** On the deck: the son and Rufus against the wizard, while the others hold the dead off at both ends. */
+/** The wizard's place among the ship battle's armies, so his summoned dead know whom they answer to. */
+export const SHIP_WIZARD_ARMY = 2;
+
+/**
+ * On the deck: the son and Rufus against the wizard, while the others hold the dead off at both ends.
+ * When the wizard is close to dying he calls two of the dead up beside him; they fall with him.
+ */
 function theShip(save: CampaignSave, base: Omit<CampaignBattle, 'settings' | 'legionNames'>): CampaignBattle {
   const me = sonsArmy(save, LONGSHIP_POINTS.son, 0, true);
   const rufus = army({ name: 'Rufus', team: 0, faction: 'roman', soldiers: 1, spawn: LONGSHIP_POINTS.companion, style: 'charge', startOrder: 'attack', looks: { soldier: STORY_LOOKS.rufusOld } });
   rufus.kit = STORY_BATTLE.companionKit;
   const wizard = army({ name: 'The Wizard', team: 1, faction: 'zombie', soldiers: 1, spawn: LONGSHIP_POINTS.wizard, style: 'charge', startOrder: 'attack', looks: { soldier: STORY_LOOKS.wizard } });
   wizard.kit = STORY_BATTLE.wizardKit;
-  return { ...base, time: 'dusk', onLoss: 'retry', settings: { ...settings('longship', [me, rufus, wizard], 3), arena: true }, legionNames: [] };
+  const summoned = army({
+    name: 'The Dead',
+    team: 1,
+    faction: 'zombie',
+    soldiers: 0,
+    spawn: LONGSHIP_POINTS.wizard,
+    style: 'charge',
+    startOrder: 'attack',
+    summon: { by: SHIP_WIZARD_ARMY, ...STORY_BATTLE.wizardSummons },
+    looks: { soldier: STORY_LOOKS.risen },
+  });
+  const armies = [me, rufus, wizard, summoned];
+  return { ...base, time: 'dusk', onLoss: 'retry', settings: { ...settings('longship', armies, 3), arena: true }, legionNames: [] };
 }
 
 /** How a battle went for the story, read from the finished (or abandoned) match. */

@@ -1,7 +1,7 @@
 import { runArmyAi } from './ai.ts';
 import { updateAlliances } from './alliances.ts';
 import { updateBanquets, updateStumbles } from './banquet.ts';
-import { beginNavigationStep } from './navigation.ts';
+import { beginNavigationStep, nearestWalkable } from './navigation.ts';
 import { updateIntel } from './perception.ts';
 import { fireArrow, stepArrows, throwPilum } from './arrows.ts';
 import { fadeThreats, runBotArmy, runLeaderlessArmy } from './bot.ts';
@@ -15,7 +15,7 @@ import { stepMovement } from './physics.ts';
 import { randomRange } from './random.ts';
 import { steerAroundStructures } from './structures.ts';
 import { terrainHeightAt } from './terrain.ts';
-import type { Army, CommanderInput, MatchState, Unit } from './types.ts';
+import type { Army, ArmySetup, CommanderInput, MatchState, Unit } from './types.ts';
 import { areEnemies, armiesHostile, canBeTargeted, canUseShield, createUnit, getUnit, isMounted, isPerson, rangedStatsFor, setWeapon } from './units.ts';
 
 /** Archers switch from the bow to melee when the target is this close. */
@@ -190,14 +190,21 @@ function getBackUp(state: MatchState, unit: Unit, health: number): void {
   state.events.push({ type: 'respawn', unitId: unit.id });
 }
 
-/** Armies that never run out (the dead on the last night) get fresh soldiers at their spawn. */
+/** True once an army that reinforces has had all of its waves (an army without a count of waves never runs out). */
+export function reinforcementsExhausted(setup: ArmySetup, army: Army): boolean {
+  const waves = setup.reinforce?.waves;
+  return waves !== undefined && army.reinforcesSent >= waves;
+}
+
+/** Armies that never run out (the dead on the last night) get fresh soldiers at their spawn, in waves. */
 function updateReinforcements(state: MatchState, dt: number): void {
   state.settings.armies.forEach((setup, index) => {
     const army = state.armies[index];
-    if (!setup.reinforce || !army || army.forfeited) return;
+    if (!setup.reinforce || !army || army.forfeited || reinforcementsExhausted(setup, army)) return;
     army.reinforceTimer -= dt;
     if (army.reinforceTimer > 0) return;
     army.reinforceTimer += setup.reinforce.every;
+    army.reinforcesSent += 1;
     army.eliminated = false;
     const spawn = armySpawn(state.settings, index);
     for (let i = 0; i < setup.reinforce.count; i++) {
@@ -213,6 +220,48 @@ function updateReinforcements(state: MatchState, dt: number): void {
 
 /** Reinforcements appear spread over a square this many meters either side of the spawn. */
 const REINFORCE_SPREAD = 6;
+
+/** Summoned soldiers appear in a ring this many meters round their caller. */
+const SUMMON_DISTANCE = 1.6;
+/** The summoned simply drop where they stand when their caller falls. */
+const SUMMON_COLLAPSE = { x: 0, y: 0, z: 0 } as const;
+
+/** The fighter who calls up a summoned army: that army's commander, or its first soldier. */
+function summonerOf(state: MatchState, armyIndex: number): Unit | null {
+  const army = state.armies[armyIndex];
+  if (!army) return null;
+  return getUnit(state, army.commanderId ?? army.soldierIds[0] ?? null);
+}
+
+/** True when a summoned army's caller is hurt badly enough to call it up. */
+export function shouldSummon(caller: Unit, atHealth: number): boolean {
+  return caller.alive && caller.hp <= caller.maxHp * atHealth;
+}
+
+/** Summoned armies (the wizard's dead): called up once beside their caller near the end, and gone with him. */
+function updateSummons(state: MatchState): void {
+  state.settings.armies.forEach((setup, index) => {
+    const army = state.armies[index];
+    const summon = setup.summon;
+    if (!summon || !army) return;
+    const caller = summonerOf(state, summon.by);
+    if (!caller?.alive) {
+      army.summoned = true;
+      for (const unit of livingSoldiers(state, army)) killUnit(state, unit, null, SUMMON_COLLAPSE);
+      return;
+    }
+    if (army.summoned || !shouldSummon(caller, summon.atHealth)) return;
+    army.summoned = true;
+    army.eliminated = false;
+    for (let i = 0; i < summon.count; i++) {
+      const angle = caller.yaw + (i / summon.count) * Math.PI * 2 + Math.PI / 2;
+      const spot = nearestWalkable(state.settings.map, { x: caller.pos.x + Math.sin(angle) * SUMMON_DISTANCE, z: caller.pos.z + Math.cos(angle) * SUMMON_DISTANCE });
+      const unit = createUnit(state.units.length, 'swordsman', index, { x: spot.x, y: terrainHeightAt(state.settings.map, spot.x, spot.z), z: spot.z }, caller.yaw, army.faction);
+      state.units.push(unit);
+      army.soldierIds.push(unit.id);
+    }
+  });
+}
 
 /** Kills everything left in an army, e.g. when its player stayed disconnected for too long. */
 export function forfeitArmy(state: MatchState, army: Army): void {
@@ -260,7 +309,9 @@ export function sideStillStanding(state: MatchState, team: number): boolean {
 
 export function isArmyDefeated(state: MatchState, army: Army): boolean {
   const commander = getUnit(state, army.commanderId);
-  if (state.settings.armies[army.id]?.reinforce) return false;
+  const setup = state.settings.armies[army.id];
+  if (setup?.reinforce && !reinforcementsExhausted(setup, army)) return false;
+  if (setup?.summon && !army.summoned) return false;
   if (livingSoldiers(state, army).length > 0 || commander?.alive) return false;
   // A hero lying on the ground gets up again, as long as someone on their side still stands.
   const heroDown = army.soldierIds.some((id) => {
@@ -355,6 +406,7 @@ export function stepMatch(state: MatchState, inputs: ReadonlyMap<number, Command
   updateAlliances(state);
   updateRespawns(state, step);
   updateReinforcements(state, step);
+  updateSummons(state);
   updateDisconnects(state, step);
   updateElimination(state);
   updateMatchPhase(state, step);

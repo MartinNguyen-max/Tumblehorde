@@ -26,6 +26,9 @@ export const LEGIONARY_NAMES: readonly string[] = [
 
 export const RECRUIT_NAMES: readonly string[] = [
   'Pollio', 'Rusticus', 'Silvanus', 'Tullus', 'Varius', 'Celer', 'Dexter', 'Felicio', 'Laetus', 'Modestus',
+  'Agrippa', 'Balbus', 'Caelius', 'Corvus', 'Florus', 'Galerius', 'Hostus', 'Lentulus', 'Macro', 'Nerva',
+  'Ovidius', 'Paulus', 'Rufinus', 'Sabinus', 'Severus', 'Taurus', 'Ursus', 'Valens', 'Vitus', 'Volusus',
+  'Aemilius', 'Barbatus', 'Cicero', 'Dento', 'Fronto', 'Gracchus', 'Lepidus', 'Naso', 'Piso', 'Scaurus',
 ];
 
 export function createLegion(): Legionary[] {
@@ -61,18 +64,54 @@ export function afterBattle(legion: readonly Legionary[], fallenNames: readonly 
   return { legion: next, fallen };
 }
 
-/** The northern fortress fills the ranks with recruits up to the minimum, so the last battle is never hopeless. */
-export function reinforceAtFortress(legion: readonly Legionary[]): Legionary[] {
+/**
+ * The battles where the legion can be thin from the fights before, and who fills its ranks there.
+ * Each is a line on the chapter card, so the new men have a reason to be there.
+ */
+export const RANK_FILLERS: Partial<Record<ChapterId, string>> = {
+  outpost: 'Riders from Galba\'s column caught up with us on the road north',
+  'night-raid': 'The northern fortress filled our ranks',
+  'last-battle': 'Galba gave us men from his own cohorts',
+  'open-field': 'The fortress garrison marched south with us',
+};
+
+/** A name no legionary has had yet: the recruits' names first, then numbered ones. */
+function freshName(taken: ReadonlySet<string>, count: number): string {
+  const spare = RECRUIT_NAMES.find((name) => !taken.has(name));
+  if (spare) return spare;
+  let n = count + 1;
+  while (taken.has(`Recruit ${n}`)) n++;
+  return `Recruit ${n}`;
+}
+
+/** The legion with recruits added until `minimum` are alive, and the names of those who joined. */
+export function fillRanks(legion: readonly Legionary[], minimum: number): { legion: Legionary[]; joined: string[] } {
   const next = legion.map((l) => ({ ...l }));
   const taken = new Set(legion.map((l) => l.name));
-  const spare = RECRUIT_NAMES.filter((name) => !taken.has(name));
-  let living = livingLegion(next).length;
-  while (living < CAMPAIGN.fortressMinimumLegion) {
-    const name = spare.shift() ?? `Recruit ${living + 1}`;
+  const joined: string[] = [];
+  for (let living = livingLegion(next).length; living < minimum; living++) {
+    const name = freshName(taken, next.length);
+    taken.add(name);
     next.push({ name, alive: true, veteran: false, recruit: true });
-    living++;
+    joined.push(name);
   }
-  return next;
+  return { legion: next, joined };
+}
+
+/**
+ * Before a battle where the story can bring fresh men (`RANK_FILLERS`), the ranks are filled up to
+ * `CAMPAIGN.legionFloor`, so no battle starts with too few men to win. Elsewhere nothing changes.
+ */
+export function fillRanksFor(chapter: ChapterId, legion: readonly Legionary[]): { legion: Legionary[]; joined: string[] } {
+  if (RANK_FILLERS[chapter] === undefined) return { legion: legion.map((l) => ({ ...l })), joined: [] };
+  return fillRanks(legion, CAMPAIGN.legionFloor);
+}
+
+/** The chapter card's line about the men who joined before this battle, or null if nobody did. */
+export function joinedNote(chapter: ChapterId, joined: readonly string[]): string | null {
+  const reason = RANK_FILLERS[chapter];
+  if (reason === undefined || joined.length === 0) return null;
+  return `${reason}: ${joined.length} fresh ${joined.length === 1 ? 'man' : 'men'}.`;
 }
 
 /** When each hero joins Cassian (by chapter) and when the story takes them away. */

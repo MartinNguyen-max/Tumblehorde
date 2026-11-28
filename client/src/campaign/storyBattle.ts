@@ -10,13 +10,17 @@ import {
 } from '@tumblehorde/shared';
 import type { LocalSession } from '../game/session.ts';
 import type { World } from '../render/world.ts';
+import type { ViewMode } from '../ui/viewSetting.ts';
 import { BattleSet } from './battleSet.ts';
 import { TutorialHint } from './tutorialHint.ts';
 
-/** The campaign's battle host (main.ts): runs a battle on the battle screen and calls back once it is over. */
+/** The campaign's battle host (main.ts): runs a battle on the battle screen and calls back once it is over. `view` forces a camera view for this battle only. */
 export interface StoryBattleHost {
-  startBattle: (settings: MatchSettings, onEnd: (view: MatchView) => void, objective?: (view: MatchView) => string | null) => LocalSession;
+  startBattle: (settings: MatchSettings, onEnd: (view: MatchView) => void, objective?: (view: MatchView) => string | null, view?: ViewMode) => LocalSession;
 }
+
+/** Fights in tight places, where the player's own view is forced to first person (the setting is kept for other fights). */
+const FIRST_PERSON_BATTLES: ReadonlySet<CampaignBattle['chapter']> = new Set(['sewers', 'the-gate']);
 
 /** The ring of legionaries round the duel with Hrolf. */
 const DUEL_RING = { x: DUEL_POINTS.center.x, z: DUEL_POINTS.center.z, radius: 11 } as const;
@@ -71,6 +75,7 @@ export class StoryBattle {
         onEnd(this.decided ?? battleResult(battle, this.session.match));
       },
       (view) => this.objective(view),
+      FIRST_PERSON_BATTLES.has(battle.chapter) ? 'first' : undefined,
     );
     this.set = new BattleSet(world, battle.settings.map, battle.time, {
       burning: BURNING[battle.chapter] ?? false,

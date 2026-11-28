@@ -6,8 +6,11 @@ export const CAMPAIGN = {
   /** Bumped when the save shape changes in a way old saves cannot be read. */
   saveVersion: 1,
   legionSize: 25,
-  /** The fortress tops the legion up to this many men before the last battle. */
-  fortressMinimumLegion: 10,
+  /**
+   * Before the battles where fresh men can join (`RANK_FILLERS`), the legion is topped up to this
+   * many: below it, the battle is close to unwinnable (simulated with the legion holding a ring).
+   */
+  legionFloor: 15,
   /** The first chapter where the fallen stay dead. */
   permadeathFromChapter: 'dark-forest',
   maxWorkouts: 3,

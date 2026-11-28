@@ -155,7 +155,7 @@ describe('the story battles', () => {
     const state = createMatch(battle.settings);
     expect(livingSoldiers(state, state.armies[0]!)).toHaveLength(0);
     expect(state.units[state.armies[0]!.commanderId!]!.mountId).toBeNull();
-    expect(livingSoldiers(state, state.armies[1]!)).toHaveLength(STORY_BATTLE.streetMongols);
+    expect(livingSoldiers(state, state.armies[1]!)).toHaveLength(STORY_BATTLE.streetWave.count);
   });
 
   it('the last patrol is a last stand: the Greeks keep coming', () => {
@@ -268,12 +268,14 @@ describe('the risen and the ship', () => {
     expect(checkStoryGoal(state, battle)).toBe('lost');
   });
 
-  it('on the deck: the son and Rufus against the wizard alone, nobody else', () => {
+  it('on the deck: the son and Rufus against the wizard, alone until he calls up his dead', () => {
     const battle = campaignBattle('the-ship', saveAt('the-ship'))!;
     expect(battle.settings.map).toBe('longship');
     expect(battle.settings.arena).toBe(true);
     const state = createMatch(battle.settings);
-    expect(state.armies.length).toBe(3);
+    expect(state.armies.length).toBe(4);
+    const units = (i: number) => state.armies[i]!.soldierIds.length + (state.armies[i]!.commanderId === null ? 0 : 1);
+    expect(units(3)).toBe(0);
     const wizard = state.armies[2]!;
     expect(wizard.team).toBe(1);
     expect(wizard.soldierIds.length).toBe(1);

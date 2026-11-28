@@ -17,7 +17,8 @@ import {
   opensBook,
   nextChapter,
   playerKit,
-  reinforceAtFortress,
+  fillRanksFor,
+  joinedNote,
   workedOut,
   wonArena,
   campaignBattle,
@@ -34,7 +35,7 @@ import { Stage } from '../cinematic/stage.ts';
 import { decorateArena } from './arenaDecor.ts';
 import { StoryCard } from './card.ts';
 import { SCENES_AFTER, SCENES_BEFORE } from './storyScenes.ts';
-import { StoryBattle } from './storyBattle.ts';
+import { StoryBattle, type StoryBattleHost } from './storyBattle.ts';
 import type { LocalSession } from '../game/session.ts';
 import { boughtItem, EFFECT, storyDialogue } from './dialogues.ts';
 import { CAPITAL, type DistrictSet, festiveCapital, fortifiedCapital, SPY_NAME } from './districts.ts';
@@ -46,9 +47,6 @@ import { loadSave, writeSave } from './storage.ts';
 const LOADING_TIME = 2.6;
 /** The card that opens a new book stays a little longer. */
 const BOOK_CARD_TIME = 4.5;
-/** The chapter that reaches the northern fortress, which fills the legion's ranks. */
-const FORTRESS_CHAPTER: ChapterId = 'night-raid';
-
 /** Varro, until he tells Cassian his name. */
 const SMITH_UNNAMED = 'Blacksmith';
 
@@ -78,7 +76,7 @@ export interface CampaignDeps {
    * Runs a battle in the battle engine; `onEnd` gets the final view once it is over. Story battles
    * pass an objective for the top of the screen and keep the session to check their goals.
    */
-  startBattle: (settings: MatchSettings, onEnd: (view: MatchView) => void, objective?: (view: MatchView) => string | null) => LocalSession;
+  startBattle: StoryBattleHost['startBattle'];
   stopBattle: () => void;
 }
 
@@ -159,10 +157,13 @@ export class Campaign {
 
   private enterChapter(id: ChapterId): void {
     if (!this.save) return;
-    const arrived = id === FORTRESS_CHAPTER ? { ...this.save, legion: reinforceAtFortress(this.save.legion) } : this.save;
+    // Thin ranks are filled before the battles where the story can bring fresh men.
+    const { legion, joined } = fillRanksFor(id, this.save.legion);
+    const arrived = joined.length > 0 ? { ...this.save, legion } : this.save;
     this.store(checkpoint(arrived, id, Date.now()));
     const chapter = chapterById(id);
-    this.overlay.showLoading(chapter, this.fallenNote);
+    const note = [this.fallenNote, joinedNote(id, joined)].filter((line) => line !== null).join(' ');
+    this.overlay.showLoading(chapter, note === '' ? null : note);
     this.fallenNote = null;
     const seconds = opensBook(chapter.id) ? BOOK_CARD_TIME : LOADING_TIME;
     this.phase = { kind: 'loading', chapter, until: performance.now() + seconds * 1000 };

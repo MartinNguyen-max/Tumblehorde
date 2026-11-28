@@ -12,7 +12,10 @@ import {
   newSave,
   nextChapter,
   parseSave,
-  reinforceAtFortress,
+  fillRanks,
+  fillRanksFor,
+  joinedNote,
+  RANK_FILLERS,
 } from '../src/campaign/index.ts';
 
 describe('chapters', () => {
@@ -57,13 +60,38 @@ describe('legion', () => {
     expect(again.fallen).toEqual([]);
   });
 
-  it('is topped up to ten at the fortress, never cut', () => {
+  it('is topped up to the floor before the battles where fresh men can join, never cut', () => {
     const names = createLegion().map((l) => l.name);
-    const { legion } = afterBattle(createLegion(), names.slice(0, 22), 'night-raid');
-    const reinforced = reinforceAtFortress(legion);
-    expect(livingLegion(reinforced)).toHaveLength(CAMPAIGN.fortressMinimumLegion);
-    expect(reinforced.filter((l) => l.recruit)).toHaveLength(CAMPAIGN.fortressMinimumLegion - 3);
-    expect(livingLegion(reinforceAtFortress(createLegion()))).toHaveLength(CAMPAIGN.legionSize);
+    const { legion } = afterBattle(createLegion(), names.slice(0, 22), 'dark-forest');
+    const filled = fillRanksFor('outpost', legion);
+    expect(livingLegion(filled.legion)).toHaveLength(CAMPAIGN.legionFloor);
+    expect(filled.legion.filter((l) => l.recruit)).toHaveLength(CAMPAIGN.legionFloor - 3);
+    expect(filled.joined).toHaveLength(CAMPAIGN.legionFloor - 3);
+    expect(livingLegion(fillRanksFor('outpost', createLegion()).legion)).toHaveLength(CAMPAIGN.legionSize);
+  });
+
+  it('is only topped up where the story brings men', () => {
+    const thin = createLegion().map((l, i) => ({ ...l, alive: i < 2 }));
+    expect(fillRanksFor('dark-forest', thin).joined).toEqual([]);
+    for (const chapter of Object.keys(RANK_FILLERS) as (keyof typeof RANK_FILLERS)[]) {
+      expect(livingLegion(fillRanksFor(chapter, thin).legion), chapter).toHaveLength(CAMPAIGN.legionFloor);
+    }
+  });
+
+  it('never gives two men the same name, however many join over the story', () => {
+    let legion = createLegion();
+    for (let round = 0; round < 6; round++) {
+      legion = legion.map((l) => ({ ...l, alive: false }));
+      legion = fillRanks(legion, CAMPAIGN.legionFloor).legion;
+    }
+    expect(new Set(legion.map((l) => l.name)).size).toBe(legion.length);
+  });
+
+  it('tells on the chapter card who joined and why', () => {
+    expect(joinedNote('outpost', ['Pollio'])).toBe(`${RANK_FILLERS.outpost}: 1 fresh man.`);
+    expect(joinedNote('outpost', ['Pollio', 'Celer'])).toBe(`${RANK_FILLERS.outpost}: 2 fresh men.`);
+    expect(joinedNote('outpost', [])).toBeNull();
+    expect(joinedNote('bridge', ['Pollio'])).toBeNull();
   });
 });
 

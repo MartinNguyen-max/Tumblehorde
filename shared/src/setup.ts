@@ -158,6 +158,8 @@ function createArmy(
     forfeited: false,
     disconnectTimer: null,
     reinforceTimer: setup?.reinforce?.every ?? 0,
+    reinforcesSent: 0,
+    summoned: false,
     stats: { kills: 0, deaths: 0, commanderDeaths: 0 },
     bot: { style: setup?.style ?? (isBot ? randomBotStyle(state) : 'steady'), contactTimer: 0, flankTimer: 0, regroupTimer: 0, regrouping: false, orderTimer: 0, thinkTimer: 0, standoffTimer: 0, threat: [] },
     startingSoldiers: soldierIds.length,

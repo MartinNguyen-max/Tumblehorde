@@ -209,6 +209,10 @@ export interface Army {
   disconnectTimer: number | null;
   /** Seconds until the next reinforcements arrive (only for armies that get them). */
   reinforceTimer: number;
+  /** Waves of reinforcements that have arrived so far. */
+  reinforcesSent: number;
+  /** A summoned army (`ArmySetup.summon`) has been called up, or its caller fell before they could. */
+  summoned: boolean;
   stats: ArmyStats;
   bot: BotBrain;
   startingSoldiers: number;
@@ -248,8 +252,14 @@ export interface ArmySetup {
   heroes?: readonly string[];
   /** A bot army that waits where it stands until this many seconds into the battle. */
   arriveAt?: number;
-  /** Fresh soldiers keep joining at the spawn: `count` every `every` seconds, without end. */
-  reinforce?: { every: number; count: number };
+  /** Fresh soldiers keep joining at the spawn: `count` every `every` seconds, without end unless `waves` says how many times. */
+  reinforce?: { every: number; count: number; waves?: number };
+  /**
+   * An army that starts empty and is called up by army `by`'s fighter (its commander, or its first
+   * soldier): `count` soldiers appear beside them once their health drops to `atHealth` (0..1),
+   * and fall when they fall.
+   */
+  summon?: { by: number; atHealth: number; count: number };
   /** The commander's hit points, times this (a warlord is hard to bring down). */
   commanderToughness?: number;
   /** The bot's fighting style, instead of a random one. */
