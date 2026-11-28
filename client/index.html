@@ -76,26 +76,37 @@
           </div>
           <div class="field">
             <span class="field-label">Battlefield</span>
-            <div class="seg" id="opt-map" role="radiogroup">
+            <div class="seg wrap" id="opt-map" role="radiogroup">
               <button data-value="random" class="on">Random</button>
               <button data-value="meadow">Meadow</button>
               <button data-value="castle">Castle</button>
               <button data-value="city">City</button>
               <button data-value="north">North</button>
+              <button data-value="forest">Forest</button>
+              <button data-value="village">Village</button>
+              <button data-value="steppe">Steppe</button>
             </div>
           </div>
           <div class="field">
             <span class="field-label">Your people</span>
-            <div class="seg" id="opt-people" role="radiogroup">
+            <div class="seg wrap" id="opt-people" role="radiogroup">
               <button data-value="roman" class="on">Romans</button>
               <button data-value="viking">Vikings</button>
+              <button data-value="bandit">Bandits</button>
+              <button data-value="mongol">Mongols</button>
+              <button data-value="greek">Greeks</button>
+              <button data-value="dead">The Dead</button>
             </div>
           </div>
           <div class="field">
             <span class="field-label">Enemies</span>
-            <div class="seg" id="opt-enemies" role="radiogroup">
+            <div class="seg wrap" id="opt-enemies" role="radiogroup">
               <button data-value="roman">Romans</button>
               <button data-value="viking" class="on">Vikings</button>
+              <button data-value="bandit">Bandits</button>
+              <button data-value="mongol">Mongols</button>
+              <button data-value="greek">Greeks</button>
+              <button data-value="dead">The Dead</button>
               <button data-value="mixed">Mixed</button>
             </div>
           </div>
@@ -122,6 +133,8 @@
 
         <section class="card" id="online-card" aria-labelledby="online-title">
           <h2 id="online-title">Play online</h2>
+          <p class="hint soon" id="online-soon" hidden>Coming soon: battle your friends online.</p>
+          <div id="online-controls">
           <div class="field">
             <label class="field-label" for="player-name">Your name</label>
             <input id="player-name" maxlength="16" placeholder="Commander" autocomplete="off" />
@@ -132,6 +145,7 @@
             <button class="btn" id="join-room">Join</button>
           </div>
           <p class="hint" id="online-hint">Battle 1–3 friends. Share the room code or link.</p>
+          </div>
         </section>
 
         <details class="card controls">

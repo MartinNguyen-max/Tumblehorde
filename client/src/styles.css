@@ -168,6 +168,18 @@ body {
   background: var(--accent);
   border-color: var(--accent);
 }
+/* Rows with many choices wrap, four to a line. */
+.seg.wrap {
+  flex-wrap: wrap;
+}
+.seg.wrap button {
+  flex: 1 0 calc(25% - 6px);
+}
+.hint.soon {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+}
 .seg button:disabled {
   opacity: 0.5;
   cursor: default;

@@ -648,6 +648,17 @@ export function isMapId(value: unknown): value is MapId {
   return typeof value === 'string' && (MAP_IDS as readonly string[]).includes(value);
 }
 
+/**
+ * The battlefields offered in the menu for a battle against bots: the open maps, and the story's
+ * open places where armies start on dry ground (the bridge is left out: armies would start in the river).
+ * Online play keeps to `MAP_IDS`.
+ */
+export const SKIRMISH_MAP_IDS: readonly MapId[] = [...MAP_IDS, 'forest', 'village', 'steppe'];
+
+export function isSkirmishMap(value: unknown): value is MapId {
+  return typeof value === 'string' && (SKIRMISH_MAP_IDS as readonly string[]).includes(value);
+}
+
 /** Picks a map from a 0..1 random number, among `choices` (all maps by default). */
 export function mapFromRandom(random: number, choices: readonly MapId[] = MAP_IDS): MapId {
   return choices[Math.min(choices.length - 1, Math.floor(random * choices.length))] ?? 'meadow';

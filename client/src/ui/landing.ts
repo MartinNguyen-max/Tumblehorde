@@ -1,4 +1,4 @@
-import { type ArmySetup, type ArmySize, DEFENDER_TEAM, type Faction, type GameMode, isMapId, MAP, type MapId, MAPS, mapFromRandom, type MatchSettings } from '@tumblehorde/shared';
+import { type ArmySetup, type ArmySize, DEFENDER_TEAM, type GameMode, isPeopleId, isSkirmishMap, MAP, type MapId, MAPS, mapFromRandom, type MatchSettings, BATTLE_PEOPLES, type PeopleId, peopleOfArmy, SKIRMISH_MAP_IDS } from '@tumblehorde/shared';
 import { onlineEnabled } from '../online/lobby.ts';
 import { paletteForArmy } from '../palettes.ts';
 import { byId, escapeHtml, segmented } from './dom.ts';
@@ -68,7 +68,7 @@ export class Landing {
   constructor(hooks: LandingHooks) {
     this.hooks = hooks;
     this.nameInput.value = readStoredName();
-    if (!onlineEnabled()) byId('online-card').style.display = 'none';
+    this.showOnlineSoon(!onlineEnabled());
     this.view.set(readViewMode());
     this.teamList.addEventListener('click', (e) => {
       const chip = e.target instanceof HTMLElement ? e.target.closest<HTMLButtonElement>('.team-chip') : null;
@@ -103,19 +103,23 @@ export class Landing {
     const placeholder = teams.map((team, id) => ({ id, team }));
     return teams.map((team, i) => {
       const side = mode === 'ffa' ? i : team;
-      const faction = this.factionOf(i, mode === 'teams' && side === teams[0]);
-      const host = faction === 'viking' ? 'Vikings' : 'Legion';
-      return { name: i === 0 ? 'You' : `${paletteForArmy(placeholder, i, mode).name} ${host}`, team: side, isBot: i !== 0, faction };
+      const people = BATTLE_PEOPLES[this.peopleOf(i, mode === 'teams' && side === teams[0])];
+      return { name: i === 0 ? 'You' : `${paletteForArmy(placeholder, i, mode).name} ${people.host}`, team: side, isBot: i !== 0, ...people.setup };
     });
   }
 
-  /** You lead your people; allies are your people too; enemies are whom you picked (mixed: every other one). */
-  private factionOf(index: number, ally: boolean): Faction {
-    const mine: Faction = this.people.get() === 'viking' ? 'viking' : 'roman';
-    if (index === 0 || ally) return mine;
+  /** You lead your people; allies are your people too; enemies are whom you picked (mixed: a different people each). */
+  private peopleOf(index: number, ally: boolean): PeopleId {
+    const chosen = this.people.get();
+    const mine: PeopleId = isPeopleId(chosen) ? chosen : 'roman';
     const enemies = this.enemies.get();
-    if (enemies === 'mixed') return index % 2 === 1 ? 'viking' : 'roman';
-    return enemies === 'viking' ? 'viking' : 'roman';
+    return peopleOfArmy(index, mine, isPeopleId(enemies) ? enemies : 'mixed', ally);
+  }
+
+  /** Until online play is switched on, the online card only says it is coming. */
+  private showOnlineSoon(soon: boolean): void {
+    byId('online-soon').hidden = !soon;
+    byId('online-controls').hidden = soon;
   }
 
   private renderTeams(): void {
@@ -170,12 +174,12 @@ export class Landing {
   /** The chosen battlefield, or null for random. */
   chosenMap(): MapId | null {
     const chosen = this.map.get();
-    return isMapId(chosen) ? chosen : null;
+    return isSkirmishMap(chosen) ? chosen : null;
   }
 
   /** "Random" picks a new battlefield every battle. */
   pickMap(): MapId {
     const chosen = this.map.get();
-    return isMapId(chosen) ? chosen : mapFromRandom(Math.random());
+    return isSkirmishMap(chosen) ? chosen : mapFromRandom(Math.random(), SKIRMISH_MAP_IDS);
   }
 }

@@ -27,3 +27,4 @@ export * from './predict.ts';
 export * from './campaign/index.ts';
 export * from './duel.ts';
 export * from './celebration.ts';
+export * from './peoples.ts';

@@ -1,4 +1,4 @@
-import type { Faction, Formation } from '@tumblehorde/shared';
+import { FACTION_FORMATIONS, type Faction, type Formation } from '@tumblehorde/shared';
 import { FORMATION_WHEEL } from '../visualConfig.ts';
 
 export interface WheelOption {
@@ -36,8 +36,15 @@ export const VIKING_WHEEL_OPTIONS: readonly WheelOption[] = [
   { formation: 'swarm', label: 'Swarm', ...pentagon(4) },
 ];
 
+/** The dead know one way to fight. */
+const DEAD_WHEEL_OPTIONS: readonly WheelOption[] = [{ formation: 'swarm', label: 'Swarm', dirX: 0, dirY: -1 }];
+
+/** The wheel of a people: only the formations it knows (bandits and Mongols use the legion's wheel, minus what they cannot do). */
 export function wheelOptions(faction: Faction): readonly WheelOption[] {
-  return faction === 'viking' ? VIKING_WHEEL_OPTIONS : WHEEL_OPTIONS;
+  if (faction === 'viking') return VIKING_WHEEL_OPTIONS;
+  if (faction === 'zombie') return DEAD_WHEEL_OPTIONS;
+  const known: readonly Formation[] = FACTION_FORMATIONS[faction];
+  return WHEEL_OPTIONS.filter((option) => known.includes(option.formation));
 }
 
 export const FORMATION_LABEL: Record<Formation, string> = {
