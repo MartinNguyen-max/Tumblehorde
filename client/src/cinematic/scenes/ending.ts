@@ -5,7 +5,7 @@ import type { Actor } from '../actor.ts';
 import { cast } from '../cast.ts';
 import { sword, upright, woodenCross } from '../props.ts';
 import type { Beat, Cutscene, StoryContext } from '../script.ts';
-import { FOV, overShoulder, portrait } from '../shot.ts';
+import { FOV, overShoulder, portrait, type Shot } from '../shot.ts';
 import type { Stage } from '../stage.ts';
 import { grave, STORY_COLORS, throneRoom } from '../storySets.ts';
 import { roadForest } from './prologueNight.ts';
@@ -112,6 +112,19 @@ export const rebuilding: Cutscene = {
     const baby = swaddledBaby(stage, BABY.marcus);
     const secondBaby = swaddledBaby(stage, BABY.lucius);
     const whisperers = Array.from({ length: 4 }, (_, i) => cast(stage, 'villager', `Townswoman ${i}`, { outfit: i % 2 === 0 ? 'healer' : 'villager', color: ['#8A6A9A', '#6A8A5A'][i % 2], hairStyle: 'long' }).place(6 + i * 1.1, 1 + (i % 2), -Math.PI / 2));
+    // A newborn held up in Livia's arms, face to us, and the close shot of it.
+    const holdUp = (b: TransformNode): void => {
+      const h = livia.headPosition();
+      b.parent = stage.root;
+      b.rotation.set(-0.5, livia.yaw, 0);
+      b.position.set(h.x + Math.sin(livia.yaw) * 0.42, h.y - 0.55, h.z + Math.cos(livia.yaw) * 0.42);
+    };
+    const babyShot = (b: TransformNode): Shot => {
+      b.computeWorldMatrix(true);
+      const p = b.getAbsolutePosition();
+      const f = b.getDirection(Vector3.Forward());
+      return { from: [p.x + f.x * 0.9, p.y + f.y * 0.9 + 0.25, p.z + f.z * 0.9], at: [p.x + f.x * 0.25, p.y + 0.08, p.z + f.z * 0.25], fov: FOV.close };
+    };
 
     return [
       {
@@ -214,19 +227,8 @@ export const rebuilding: Cutscene = {
       },
       {
         duration: 5,
-        run: () => {
-          // Held up in her arms, face to us.
-          const h = livia.headPosition();
-          baby.parent = stage.root;
-          baby.rotation.set(-0.5, livia.yaw, 0);
-          baby.position.set(h.x + Math.sin(livia.yaw) * 0.42, h.y - 0.55, h.z + Math.cos(livia.yaw) * 0.42);
-        },
-        shot: () => {
-          baby.computeWorldMatrix(true);
-          const p = baby.getAbsolutePosition();
-          const f = baby.getDirection(Vector3.Forward());
-          return { from: [p.x + f.x * 0.9, p.y + f.y * 0.9 + 0.25, p.z + f.z * 0.9], at: [p.x + f.x * 0.25, p.y + 0.08, p.z + f.z * 0.25], fov: FOV.close };
-        },
+        run: () => holdUp(baby),
+        shot: () => babyShot(baby),
         narrate: 'He had black hair, a round little face, and the eyes of the far east. Everyone who looked at him knew.',
       },
       {
@@ -260,17 +262,61 @@ export const rebuilding: Cutscene = {
         },
         narrate: 'Nobody said it to his face again. Not while Cassian lived.',
       },
+      // Lucius: two winters later, a son the whole city could celebrate.
+      {
+        duration: 5,
+        music: 'hope',
+        sound: 'bell',
+        shot: { from: [0, 3, -6], at: [0, 1.8, 6], to: [0, 3.4, -8], fov: FOV.wide },
+        run: () => {
+          baby.setEnabled(false);
+          crowd.excitement = 1;
+          stage.weather('petals');
+          for (const w of whisperers) w.setMood('happy');
+          livia.setPose('cradle').setMood('happy');
+          secondBaby.parent = livia.grips[1];
+          secondBaby.position.set(0.2, -0.05, 0.1);
+          cassian.setPose('stand').setMood('warm');
+        },
+        narrate: 'Two winters later, the bells rang again. A second son. This time nobody whispered. This time the whole city cheered.',
+      },
+      {
+        duration: 5,
+        run: () => holdUp(secondBaby),
+        shot: () => babyShot(secondBaby),
+        narrate: 'Brown hair like mine, and his mother\'s chin, stubborn from the first day. He did not cry. He frowned at the world, as if it owed him an explanation.',
+      },
+      {
+        shot: () => overShoulder(cassian, livia, { side: -1 }),
+        run: () => {
+          livia.lookAt(cassian.headPosition());
+          cassian.lookAt(livia.headPosition());
+        },
+        say: { who: 'Livia', text: 'He needs a name, Cassian. And not one of your monks\' saints.', mood: 'happy' },
+      },
+      {
+        shot: () => portrait(cassian, { angle: 0.4, distance: 2.4 }),
+        run: () => {
+          secondBaby.parent = cassian.grips[0];
+          secondBaby.rotation.set(0, 0, 0);
+          secondBaby.position.set(0, 0.2, 0.1);
+          cassian.setPose('cradle').setMood('warm');
+        },
+        say: { who: 'Cassian', text: 'Lucius. Varro\'s boy had that name. He never got to grow old with it. This one will.', mood: 'warm' },
+      },
+      {
+        shot: () => portrait(felix, { angle: 0.4, distance: 2.4 }),
+        run: () => felix.setMood('crying').lookAt(cassian.headPosition()),
+        say: { who: 'Felix', text: 'Lucius. The old man would have beaten that name into a sword blade for him.', mood: 'warm' },
+      },
       {
         duration: 5,
         shot: () => portrait(livia, { angle: 0.5, distance: 2.6 }),
         run: () => {
-          baby.setEnabled(false);
-          secondBaby.parent = livia.grips[1];
-          secondBaby.position.set(0.2, -0.05, 0.1);
-          livia.setMood('happy');
-          cassian.setPose('embrace').setMood('warm');
+          livia.setMood('warm').lookAt(cassian.headPosition());
+          cassian.setPose('embrace');
         },
-        say: { who: 'Cassian', text: 'Lucius. Varro\'s boy had that name. Now it gets to grow old.', mood: 'warm' },
+        narrate: 'Marcus was two. He stood on his toes to look into the cradle, and from that day he never let his little brother out of his sight.',
         fade: { to: 1, time: 4 },
       },
     ];
@@ -344,6 +390,20 @@ export const twoBoys: Cutscene = {
         say: { who: 'Cassian', text: 'I was raised by monks who were not my blood. They were my fathers anyway. Blood is not a story, Marcus. What you do is the story.', mood: 'warm' },
       },
       {
+        shot: () => portrait(luciusBoy, { angle: -0.3, distance: 1.8 }),
+        run: () => {
+          luciusBoy.place(16.8, 9.4, -Math.PI / 2).setPose('fist').setMood('angry');
+          marcusBoy.lookAt(luciusBoy.headPosition());
+        },
+        say: { who: 'Lucius', text: 'He IS yours. He is my brother. Whoever says he is not has to fight me too. And I bite.', mood: 'angry' },
+      },
+      {
+        duration: 3,
+        shot: () => overShoulder(luciusBoy, marcusBoy),
+        run: () => marcusBoy.setMood('happy'),
+        narrate: 'He was six, and he did bite. Marcus never forgot it.',
+      },
+      {
         duration: 5,
         music: 'hope',
         shot: { from: [19, 2.2, 4], at: [15, 1.4, 10], to: [18, 2.4, 6], fov: FOV.normal },
@@ -365,6 +425,16 @@ export const twoBoys: Cutscene = {
           marcus.setPose('stand').setMood('neutral').lookAt(cassian.headPosition());
         },
         say: { who: 'Cassian', text: 'One day this city will be yours, Marcus. Not because you are my eldest. Because you are ready.', mood: 'warm' },
+      },
+      {
+        shot: () => portrait(lucius, { angle: -0.3, distance: 2.2 }),
+        run: () => lucius.setMood('neutral').lookAt(cassian.headPosition()),
+        say: { who: 'Lucius ', as: 'Lucius', text: 'And me, father?', mood: 'neutral' },
+      },
+      {
+        shot: () => overShoulder(lucius, cassian),
+        run: () => cassian.lookAt(lucius.headPosition()),
+        say: { who: 'Cassian', text: 'You stand beside him, Lucius, and tell him when he is wrong. That is the harder job. It always was.', mood: 'warm' },
       },
       {
         duration: 4,

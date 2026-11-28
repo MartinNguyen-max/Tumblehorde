@@ -51,4 +51,5 @@ export const SCENES_AFTER: Partial<Record<ChapterId, readonly string[]>> = {
   'the-gate': ['livia-found'],
   'last-patrol': ['cassian-falls', 'heaven'],
   brothers: ['brothers-end'],
+  'border-fort': ['fort-prisoner'],
 };

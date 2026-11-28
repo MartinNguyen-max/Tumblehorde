@@ -303,8 +303,8 @@ export const intoGreece: Cutscene = {
       {
         shot: () => portrait(east, { angle: -0.3, distance: 2.4 }),
         say: son === 'marcus'
-          ? { who: 'Lucius', text: 'The spy talked about the sewers. Tonight is their feast of wine. Half the city will be drunk by midnight.', mood: 'neutral' }
-          : { who: 'Toghan', text: 'Their spy told us of the sewers. Tonight they drink to their gods. By midnight, half of them will be on the floor.', mood: 'happy' },
+          ? { who: 'Lucius', text: 'The boy from the fort told the truth: there is the river, and there is the old bridge. Tonight is their feast of wine. Half the city will be drunk by midnight.', mood: 'neutral' }
+          : { who: 'Toghan', text: 'The river, the old bridge, just as the boy from the fort said. Tonight they drink to their gods. By midnight, half of them will be on the floor.', mood: 'happy' },
       },
       {
         shot: () => portrait(me, { angle: 0.3, distance: 2.2 }),
@@ -583,6 +583,105 @@ export const fortSiege: Cutscene = {
         },
         say: { who: meName, text: 'The gate is down! THROUGH! THROUGH!', mood: 'shout' },
         fade: { to: 1, time: 3.4 },
+      },
+    ];
+  },
+};
+
+/**
+ * After the fort falls: one Greek soldier, picked at random from the ones who threw down their
+ * shields, is threatened until he tells how to get into the city: the sewers, and the feast of wine.
+ */
+export const fortPrisoner: Cutscene = {
+  id: 'fort-prisoner',
+  create(stage: Stage, story: StoryContext): Beat[] {
+    stage.light('dusk');
+    const { doors } = borderFortSet(stage);
+    doors.forEach((d, i) => (d.rotation.y = (i === 0 ? 1 : -1) * 1.7));
+    const son = sonOf(story);
+    const meName = son === 'marcus' ? 'Marcus' : 'Lucius';
+    // On the grass outside the broken gate, clear of the bridge over the ditch.
+    const x = FORT.wallX - 10;
+    const me = castSon(stage, story, x, 1.6, Math.PI);
+    const prisoner = cast(stage, 'hoplite', 'Greek soldier', { helmet: false }).place(x, -0.6, 0).setPose('kneel', true).setMood('afraid', true);
+    const sigurd = cast(stage, 'sigurd', 'Sigurd').place(x - 1.8, -1.4, Math.PI / 2);
+    const rufus = cast(stage, 'rufusOld', 'Rufus').place(x + 1.8, -1.2, -Math.PI / 2);
+    const east = son === 'marcus' ? cast(stage, 'luciusBare', 'Lucius').place(x + 1.6, 1.4, -Math.PI * 0.75) : cast(stage, 'khan', 'Toghan', { helmet: false }).place(x + 1.6, 1.4, -Math.PI * 0.75);
+    // The rest of the Greeks who gave up, on their knees by the wall, and the guards over them.
+    const kneeling = Array.from({ length: 6 }, (_, i) => cast(stage, 'hoplite', `Captive ${i}`, { helmet: false }).place(FORT.wallX - 2, -12 + i * 1.4, -Math.PI / 2).setPose('kneel', true).setMood('afraid', true));
+    const guards = Array.from({ length: 4 }, (_, i) => cast(stage, i % 2 === 0 ? 'viking' : 'legionary', `Guard ${i}`).place(FORT.wallX - 4, -12 + i * 2.2, Math.PI / 2));
+    // Shields thrown down on the grass.
+    for (let i = 0; i < 6; i++) stage.shape('cylinder', '#B08A3A', [0.9, 0.08, 0.9], [FORT.wallX - 3 - (i % 3) * 0.9, 0.05, -13 + i * 1.3]);
+    for (const a of [me, sigurd, rufus, east]) a.lookAt(prisoner.headPosition());
+
+    return [
+      {
+        duration: 6,
+        fade: { from: 1, to: 0, time: 2 },
+        music: 'dread',
+        sound: 'wind',
+        shot: { from: [x - 8, 4, 10], at: [FORT.wallX - 4, 1.2, -6], to: [x - 6, 3.4, 8], fov: FOV.wide },
+        tags: [{ who: 'Captive 0', text: 'Greeks' }],
+        narrate: 'The gate that had never fallen fell before sundown. The Greeks who were left threw down their shields.',
+      },
+      {
+        duration: 4,
+        shot: () => overShoulder(me, prisoner),
+        run: () => {
+          prisoner.place(x, -0.6, 0);
+          me.setMood('angry');
+        },
+        narrate: 'We needed one of them. Any one. Sigurd pulled the nearest out of the line. He was young, and he was shaking.',
+      },
+      {
+        shot: () => overShoulder(me, prisoner),
+        say: { who: meName, text: 'Your city. The big one behind these hills. Its walls have never been taken. How do we get in?', mood: 'angry' },
+      },
+      {
+        shot: () => portrait(prisoner, { angle: 0.2, distance: 1.9, rise: 0.4 }),
+        say: { who: 'Greek soldier', text: 'I... I am only a soldier. I guard a gate. I know nothing.', mood: 'afraid' },
+      },
+      {
+        shot: () => portrait(sigurd, { angle: 0.3, distance: 2.2 }),
+        run: () => {
+          sigurd.setPose('raiseSword').setMood('angry');
+          sigurd.place(x - 0.9, -1.3, Math.PI / 4);
+        },
+        say: { who: 'Sigurd', text: 'In the North we ask a man a question once. The second time, we ask with the axe.', mood: 'angry' },
+      },
+      {
+        shot: () => portrait(rufus, { angle: -0.4, distance: 2.2 }),
+        run: () => rufus.setMood('happy').setPose('offer'),
+        say: { who: 'Rufus', text: 'Talk, lad. Believe me, you do not want him to ask twice. Or me to tell you my joke.', mood: 'happy' },
+      },
+      {
+        shot: () => portrait(prisoner, { angle: -0.2, distance: 1.8, rise: 0.4 }),
+        run: () => prisoner.setMood('crying').setPose('pray'),
+        say: { who: 'Greek soldier', text: 'The sewers! The walls never open, but the sewers do. A grate by the river, under the old bridge. The tunnels run under the whole city.', mood: 'crying' },
+      },
+      {
+        shot: () => portrait(east, { angle: -0.3, distance: 2.2 }),
+        run: () => east.setMood('neutral'),
+        say: son === 'marcus' ? { who: 'Lucius', text: 'And who guards the tunnels?', mood: 'neutral' } : { who: 'Toghan', text: 'And who guards these tunnels?', mood: 'neutral' },
+      },
+      {
+        shot: () => portrait(prisoner, { angle: 0.1, distance: 1.8, rise: 0.4, push: 0.2 }),
+        say: { who: 'Greek soldier', text: 'Only the watch, a few men with torches. And at the new moon is the feast of wine. The whole city drinks until dawn. Even the watch.', mood: 'afraid' },
+      },
+      {
+        shot: () => portrait(me, { angle: 0.3, distance: 2.2, rise: -0.2 }),
+        run: () => me.setPose('point').setMood('angry'),
+        say: { who: meName, text: 'If you lied to us, you will see me again. Keep him with the wagons.', mood: 'angry' },
+      },
+      {
+        duration: 4,
+        shot: { from: [x - 6, 3, 6], at: [x + 1, 1.2, -1], fov: FOV.wide },
+        run: () => {
+          for (const g of guards.slice(0, 2)) g.walkTo(x, -1.6, 1.2);
+          sigurd.setPose('stand').setMood('happy');
+        },
+        narrate: 'He had not lied. He was the reason we came in under their walls, and not over them.',
+        fade: { to: 1, time: 3 },
       },
     ];
   },
