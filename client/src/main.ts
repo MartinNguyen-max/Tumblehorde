@@ -3,7 +3,7 @@ import { defaultSettings, MATCH, type MapId, mapFromRandom, type MatchSettings, 
 import { GameController } from './game/controller.ts';
 import { LocalSession, type Session } from './game/session.ts';
 import { InputState } from './input/input.ts';
-import { OnlineLobby, roomCodeFromUrl } from './online/lobby.ts';
+import { OnlineLobby, onlineEnabled, roomCodeFromUrl } from './online/lobby.ts';
 import { OnlineSession } from './online/onlineSession.ts';
 import { BattleRenderer } from './render/battle.ts';
 import { FollowCamera } from './render/camera.ts';
@@ -272,8 +272,8 @@ async function boot(): Promise<void> {
   byId('loading').hidden = true;
   showLanding();
 
-  const linkedCode = roomCodeFromUrl();
-  const reconnected = await onlineLobby.tryReconnect();
+  const linkedCode = onlineEnabled() ? roomCodeFromUrl() : null;
+  const reconnected = onlineEnabled() && (await onlineLobby.tryReconnect());
   if (reconnected && campaign.active) {
     void onlineLobby.leave(true);
   } else if (reconnected) {

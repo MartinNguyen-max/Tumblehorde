@@ -1,4 +1,5 @@
 import { type ArmySetup, type ArmySize, DEFENDER_TEAM, type Faction, type GameMode, isMapId, MAP, type MapId, MAPS, mapFromRandom, type MatchSettings } from '@tumblehorde/shared';
+import { onlineEnabled } from '../online/lobby.ts';
 import { paletteForArmy } from '../palettes.ts';
 import { byId, escapeHtml, segmented } from './dom.ts';
 import { readViewMode, storeViewMode } from './viewSetting.ts';
@@ -67,6 +68,7 @@ export class Landing {
   constructor(hooks: LandingHooks) {
     this.hooks = hooks;
     this.nameInput.value = readStoredName();
+    if (!onlineEnabled()) byId('online-card').style.display = 'none';
     this.view.set(readViewMode());
     this.teamList.addEventListener('click', (e) => {
       const chip = e.target instanceof HTMLElement ? e.target.closest<HTMLButtonElement>('.team-chip') : null;

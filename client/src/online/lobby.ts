@@ -19,6 +19,17 @@ export interface LobbyHooks {
   onClosed(reason: string): void;
 }
 
+/**
+ * Online play is switched off in a release until a server is named: by the build
+ * (`VITE_SERVER_URL`) or the link (`?server=`). It is always on in development.
+ */
+export function onlineEnabled(): boolean {
+  if (import.meta.env.DEV) return true;
+  if (new URLSearchParams(location.search).get('server')) return true;
+  const fromEnv: unknown = import.meta.env.VITE_SERVER_URL;
+  return typeof fromEnv === 'string' && fromEnv !== '';
+}
+
 export function serverEndpoint(): string {
   const fromUrl = new URLSearchParams(location.search).get('server');
   if (fromUrl) return fromUrl;
