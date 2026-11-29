@@ -81,7 +81,8 @@ export class BattleSet {
       ring?: { x: number; z: number; radius: number };
       siege?: boolean;
       sewers?: boolean;
-      longship?: boolean;
+      /** The ship at sea: with the story's fighters at both ends, or empty (a battle against bots). */
+      longship?: 'story' | 'empty';
     },
   ) {
     this.world = world;
@@ -92,7 +93,7 @@ export class BattleSet {
     if (options.ring) this.addRing(map, options.ring);
     if (options.siege) this.addSiege(map);
     if (options.sewers) this.addSewers();
-    if (options.longship) this.addLongship();
+    if (options.longship) this.addLongship(options.longship === 'story');
   }
 
   /** Cassian's own legionaries shoulder to shoulder round the duel, shields up, cheering him on. */
@@ -137,7 +138,7 @@ export class BattleSet {
    * walls at bow and stern the Vikings and the Mongols (or the legion) hold off the dead, who keep
    * dragging themselves over the rails.
    */
-  private addLongship(): void {
+  private addLongship(withStory: boolean): void {
     for (const mesh of this.world.mapRoot?.getChildMeshes() ?? []) {
       if (!mesh.isVisible) continue;
       mesh.isVisible = false;
@@ -154,6 +155,14 @@ export class BattleSet {
       for (let z = -W + 0.5; z < W; z += 0.9) {
         parts.part('disc', LONGSHIP_LOOK.shields[Math.round(z + W) % LONGSHIP_LOOK.shields.length] ?? LONGSHIP_LOOK.shields[0], g, [1.1, 0.12, 1.1], [dir * (L + 0.3), 0.6, z]).rotation.z = Math.PI / 2;
       }
+    }
+    if (withStory) this.addShipFighters();
+  }
+
+  /** The story's fight round the ship: allies behind the shield walls, the dead coming at them and out of the sea. */
+  private addShipFighters(): void {
+    const { halfLength: L, halfWidth: W } = LONGSHIP;
+    for (const dir of [-1, 1]) {
       // Our men behind it, facing out, and the dead coming at them from the end of the ship.
       for (let i = 0; i < 8; i++) {
         const x = dir * (L + 1.6 + (i % 2) * 1.5);

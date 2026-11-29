@@ -1,6 +1,6 @@
 import { ARENA } from './campaign/arena.ts';
 import { ARMY, MAP } from './config.ts';
-import { CASTLE, CITY, MAPS, type MapId } from './maps.ts';
+import { CASTLE, CITY, LONGSHIP, MAPS, type MapId } from './maps.ts';
 import { dirToYaw, type Vec2 } from './math.ts';
 import type { MatchSettings } from './types.ts';
 
@@ -99,9 +99,23 @@ function siegeSpawn(settings: Pick<MatchSettings, 'map' | 'mode' | 'armies'>, in
 }
 
 /** Where army `index` starts. */
+/** On the ship, where armies board: this far in from the shield wall at their end, the next army this much nearer the mast. */
+const SHIP_SPAWN = { endGap: 3, rowGap: 6 } as const;
+
+/** On the longship: the armies start at the two ends of the deck (in teams, one end each), more armies nearer the mast. */
+function shipSpawn(settings: SpawnSettings, index: number): SpawnPoint {
+  const teams = settings.mode === 'teams' ? teamPlace(settings, index) : null;
+  const end = teams ? teams.teamSlot % 2 : index % 2;
+  const row = teams ? teams.mate : Math.floor(index / 2);
+  const dir = end === 0 ? -1 : 1;
+  const x = dir * (LONGSHIP.halfLength - SHIP_SPAWN.endGap - row * SHIP_SPAWN.rowGap);
+  return { position: { x, z: 0 }, yaw: dir < 0 ? FACING_EAST : FACING_WEST };
+}
+
 export function armySpawn(settings: Pick<MatchSettings, 'map' | 'mode' | 'armies'>, index: number): SpawnPoint {
   const fixed = settings.armies[index]?.spawn;
   if (fixed) return { position: { x: fixed.x, z: fixed.z }, yaw: fixed.yaw };
+  if (settings.map === 'longship') return shipSpawn(settings, index);
   switch (MAPS[settings.map].layout) {
     case 'open':
       return circleSpawn(settings, index);

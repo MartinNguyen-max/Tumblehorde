@@ -6,6 +6,7 @@ import { centroid, groupForKind } from './orders.ts';
 import { yawToDir, type Vec2, type Vec3 } from './math.ts';
 import { randomBotStyle } from './bot.ts';
 import { createRandom } from './random.ts';
+import { keepOnBoard } from './maps.ts';
 import { nearestWalkable } from './navigation.ts';
 import { armySpawn } from './spawn.ts';
 import { terrainHeightAt } from './terrain.ts';
@@ -99,7 +100,7 @@ function createArmy(
   }
 
   const kinds = setup?.soldiers === undefined ? soldierKindsFor(settings.armySize, settings.mix) : Array<SoldierKind>(setup.soldiers).fill(setup.mounted ? 'rider' : 'swordsman');
-  const slots = (setup?.startFormation ? holdSlots(setup.startFormation, kinds.length, spawn.position, spawn.yaw, false) : startingSlots(kinds, spawn.position, spawn.yaw)).map((slot) => nearestWalkable(settings.map, slot));
+  const slots = (setup?.startFormation ? holdSlots(setup.startFormation, kinds.length, spawn.position, spawn.yaw, false) : startingSlots(kinds, spawn.position, spawn.yaw)).map((slot) => keepOnBoard(settings.map, nearestWalkable(settings.map, slot)));
   const soldierIds: number[] = [];
   const soldiers: Unit[] = [];
   kinds.forEach((kind, i) => {

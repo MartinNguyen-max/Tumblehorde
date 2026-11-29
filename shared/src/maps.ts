@@ -399,7 +399,24 @@ export const LONGSHIP = {
   railHeight: 1.2,
   /** The mast in the middle of the deck. */
   mast: 0.8,
+  /** A battle on the ship keeps its armies this small: the deck holds no more. */
+  maxArmySize: 15,
+  /** How far inside the rails and shield walls a soldier starts. */
+  boardMargin: 0.7,
 } as const;
+
+/** A starting place kept on the ship's deck (any other map: as it is). */
+export function keepOnBoard(map: MapId, point: { x: number; z: number }): { x: number; z: number } {
+  if (map !== 'longship') return point;
+  const maxX = LONGSHIP.halfLength - LONGSHIP.boardMargin;
+  const maxZ = LONGSHIP.halfWidth - LONGSHIP.boardMargin;
+  return { x: Math.max(-maxX, Math.min(maxX, point.x)), z: Math.max(-maxZ, Math.min(maxZ, point.z)) };
+}
+
+/** The army size a battle on `map` is fought with: as chosen, but never more than the ship's deck holds. */
+export function armySizeOn(map: MapId, chosen: number): number {
+  return map === 'longship' ? Math.min(chosen, LONGSHIP.maxArmySize) : chosen;
+}
 
 function longship(): Structure[] {
   const { halfLength: L, halfWidth: W, railHeight: h, mast } = LONGSHIP;
@@ -649,11 +666,11 @@ export function isMapId(value: unknown): value is MapId {
 }
 
 /**
- * The battlefields offered in the menu for a battle against bots: the open maps, and the story's
- * open places where armies start on dry ground (the bridge is left out: armies would start in the river).
- * Online play keeps to `MAP_IDS`.
+ * The battlefields offered in the menu for a battle against bots: five places that look and fight
+ * nothing alike, most of them from the story (the city, the fort, the frozen north, the open field,
+ * the ship). Online play keeps to `MAP_IDS`.
  */
-export const SKIRMISH_MAP_IDS: readonly MapId[] = [...MAP_IDS, 'forest', 'village', 'steppe'];
+export const SKIRMISH_MAP_IDS: readonly MapId[] = ['city', 'castle', 'north', 'steppe', 'longship'];
 
 export function isSkirmishMap(value: unknown): value is MapId {
   return typeof value === 'string' && (SKIRMISH_MAP_IDS as readonly string[]).includes(value);

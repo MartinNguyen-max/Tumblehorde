@@ -17,6 +17,7 @@ import { CAMERA, MAP_NAMES } from './visualConfig.ts';
 import { AudioEngine } from './audio/engine.ts';
 import { BattleAudio } from './audio/battleAudio.ts';
 import { setupSoundToggle } from './ui/soundToggle.ts';
+import { BattleSet } from './campaign/battleSet.ts';
 import { Campaign } from './campaign/campaign.ts';
 import { CampaignMenu } from './campaign/menu.ts';
 import { CinematicAudio } from './audio/cinematicAudio.ts';
@@ -84,7 +85,15 @@ async function boot(): Promise<void> {
   let demo: Session | null = null;
   let rematch: (() => void) | null = null;
 
+  /** The scenery a battle against bots needs on top of its map: on the ship, the ship and the sea. */
+  let mapSet: BattleSet | null = null;
+  const dressMap = (map: MapId): void => {
+    if (map === 'longship') mapSet = new BattleSet(world, map, 'day', { burning: false, torches: [], longship: 'empty' });
+  };
+
   const useMap = (map: MapId): void => {
+    mapSet?.dispose();
+    mapSet = null;
     renderer.clear();
     loadMap(world, map);
     renderer.setMap(map);
@@ -96,6 +105,7 @@ async function boot(): Promise<void> {
   const startDemo = (settings?: MatchSettings): void => {
     const preview = settings ?? landing.previewSettings();
     useMap(preview.map);
+    dressMap(preview.map);
     demo = new LocalSession(preview, null);
     camera.setMode('third');
     camera.distance = DEMO_CAMERA.distance;
@@ -171,6 +181,7 @@ async function boot(): Promise<void> {
 
   const startLocal = (settings: MatchSettings): void => {
     startSession(new LocalSession(settings, 0), () => startLocal({ ...settings, seed: (settings.seed + 1) | 0, map: landing.pickMap() }));
+    dressMap(settings.map);
   };
 
   const onlineLobby = new OnlineLobby({

@@ -1,4 +1,4 @@
-import { type ArmySetup, type ArmySize, DEFENDER_TEAM, type GameMode, isPeopleId, isSkirmishMap, MAP, type MapId, MAPS, mapFromRandom, type MatchSettings, BATTLE_PEOPLES, type PeopleId, peopleOfArmy, SKIRMISH_MAP_IDS } from '@tumblehorde/shared';
+import { type ArmySetup, armySizeOn, type ArmySize, DEFENDER_TEAM, type GameMode, isPeopleId, isSkirmishMap, MAP, type MapId, MAPS, mapFromRandom, type MatchSettings, BATTLE_PEOPLES, type PeopleId, peopleOfArmy, SKIRMISH_MAP_IDS } from '@tumblehorde/shared';
 import { onlineEnabled } from '../online/lobby.ts';
 import { paletteForArmy } from '../palettes.ts';
 import { byId, escapeHtml, segmented } from './dom.ts';
@@ -141,7 +141,7 @@ export class Landing {
 
   settings(): MatchSettings {
     const map = this.pickMap();
-    const armySize = Number(this.size.get()) as ArmySize;
+    const armySize = armySizeOn(map, Number(this.size.get())) as ArmySize;
     const seed = (Date.now() ^ MAP.seed) | 0;
     const mode = this.mode.get() === 'teams' ? 'teams' : 'ffa';
     if (MAPS[map].layout === 'siege') return { mode, armySize, armies: this.siegeSetups(mode), seed, map };
