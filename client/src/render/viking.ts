@@ -32,15 +32,19 @@ function pickFrom<T>(list: readonly T[], n: number): T {
   return list[((n % list.length) + list.length) % list.length] as T;
 }
 
-/** A small, stable spread of looks; `variant` also names the baked mesh, so equal looks share it. */
+/**
+ * One of a few stable looks (`VIKING_LOOK.variants`), picked from the warrior's id; `variant` also
+ * names the baked mesh, so warriors who look alike share it. Between them the variants use every
+ * skin, beard and pelt.
+ */
 export function vikingLook(id: number): { look: VikingLook; variant: string } {
-  const n = Math.abs((id * 2654435761) | 0);
-  const skinIndex = n % VIKING_LOOK.skins.length;
-  const beardIndex = Math.floor(n / 7) % VIKING_LOOK.beards.length;
-  const peltIndex = Math.floor(n / 53) % VIKING_LOOK.pelts.length;
-  const helmet = Math.floor(n / 211) % 2 === 0;
-  const scar = Math.floor(n / 401) % 3 === 0;
-  const braids = Math.floor(n / 977) % 2 === 0;
+  const v = Math.abs((id * 2654435761) | 0) % VIKING_LOOK.variants;
+  const skinIndex = v % VIKING_LOOK.skins.length;
+  const beardIndex = v % VIKING_LOOK.beards.length;
+  const peltIndex = v % VIKING_LOOK.pelts.length;
+  const helmet = v % 2 === 0;
+  const scar = v % 3 === 1;
+  const braids = Math.floor(v / 2) % 2 === 0;
   const look: VikingLook = {
     skin: pickFrom(VIKING_LOOK.skins, skinIndex),
     skinShade: pickFrom(VIKING_LOOK.skinShades, skinIndex),

@@ -60,6 +60,7 @@ export class BattleSet {
   /** Puffs of smoke rising from the fires, each with its own age. */
   private readonly smoke: { puff: Mesh; from: { x: number; y: number; z: number }; age: number }[] = [];
   private readonly world: World;
+  private readonly materials = new Map<string, StandardMaterial>();
   private time = 0;
 
   private readonly watchers: { rig: PersonRig; x: number; y: number; z: number; yaw: number; front: boolean; phase: number; still?: boolean; fights?: boolean; climbs?: boolean }[] = [];
@@ -333,13 +334,18 @@ export class BattleSet {
     this.smoke.push({ puff, from: { x, y, z }, age: phase * FIRE.smokeLife });
   }
 
+  /** The set's own materials (fire, smoke, torch poles), one per color, disposed with the set. */
   private material(color: string, glowing: boolean): StandardMaterial {
+    const key = `${color}:${glowing}`;
+    const existing = this.materials.get(key);
+    if (existing) return existing;
     const m = new StandardMaterial(`set-${color}`, this.world.scene);
     m.diffuseColor = Color3.FromHexString(color);
     if (glowing) {
       m.emissiveColor = Color3.FromHexString(color);
       m.disableLighting = true;
     }
+    this.materials.set(key, m);
     return m;
   }
 
@@ -362,7 +368,11 @@ export class BattleSet {
 
   dispose(): void {
     for (const mesh of this.hidden) mesh.isVisible = true;
-    this.root.dispose(false, true);
+    // Only the set's own materials go: its figures and ship are built from the shared parts, and
+    // disposing their materials turned everyone else of the same colors plain white.
+    this.root.dispose(false, false);
+    for (const m of this.materials.values()) m.dispose();
+    this.materials.clear();
     this.flames.length = 0;
     setTimeOfDay(this.world, this.world.map, 'day');
   }

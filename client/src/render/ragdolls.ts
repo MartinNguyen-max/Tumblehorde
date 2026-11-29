@@ -18,7 +18,26 @@ interface Corpse {
   extras: TransformNode[];
   bornAt: number;
   settled: boolean;
+  /** Lying still: its transforms are frozen until it starts to sink. */
+  frozen: boolean;
   isHorse: boolean;
+}
+
+/**
+ * A body that lies still keeps its transforms: frozen, a field full of the fallen costs nothing
+ * per frame. Parents are worked out first so every child freezes in the right place.
+ */
+function setFrozen(root: TransformNode, frozen: boolean): void {
+  const nodes = [root, ...root.getDescendants(false, (n): n is TransformNode => n instanceof TransformNode)];
+  for (const node of nodes) {
+    if (!(node instanceof TransformNode)) continue;
+    if (frozen) {
+      node.computeWorldMatrix(true);
+      node.freezeWorldMatrix();
+    } else {
+      node.unfreezeWorldMatrix();
+    }
+  }
 }
 
 const PERSON_BOX = { center: new Vector3(0, 1.0, 0), extents: new Vector3(0.86, 2.0, 0.6), mass: 1 };
@@ -68,7 +87,7 @@ export class Ragdolls {
     );
     body.setAngularVelocity(isHorse ? toppleSpin(knockback).scale(0.4) : toppleSpin(knockback));
 
-    const corpse: Corpse = { unitId, root: rig.root, bodies: [body], extras: [], bornAt: now, settled: false, isHorse };
+    const corpse: Corpse = { unitId, root: rig.root, bodies: [body], extras: [], bornAt: now, settled: false, frozen: false, isHorse };
     if (rig.type === 'person') {
       const helmet = this.popOff(rig.helmet, HELMET_EXTENTS.scale(scale), knockback);
       corpse.bodies.push(helmet.body);
@@ -127,6 +146,7 @@ export class Ragdolls {
       const age = now - corpse.bornAt;
       if (!corpse.settled && age >= EFFECTS.corpseSettleSeconds) this.settle(corpse);
       if (age >= EFFECTS.corpseSinkAfter) {
+        if (corpse.frozen) this.freeze(corpse, false);
         const t = (age - EFFECTS.corpseSinkAfter) / EFFECTS.corpseSinkSeconds;
         if (t >= 1) {
           this.disposeCorpse(corpse);
@@ -144,7 +164,10 @@ export class Ragdolls {
     this.disposeBodies(corpse);
     corpse.settled = true;
     const up = corpse.root.getDirection(Vector3.Up());
-    if (up.y <= UPRIGHT_THRESHOLD) return;
+    if (up.y <= UPRIGHT_THRESHOLD) {
+      this.freeze(corpse, true);
+      return;
+    }
     const facing = corpse.root.getDirection(Vector3.Forward());
     const yaw = Math.atan2(facing.x, facing.z);
     // People flop onto their back, horses onto their side.
@@ -152,6 +175,13 @@ export class Ragdolls {
       ? Quaternion.RotationYawPitchRoll(yaw, 0, Math.PI / 2)
       : Quaternion.RotationYawPitchRoll(yaw, -Math.PI / 2, 0);
     corpse.root.position.y = this.groundAt(corpse.root.position.x, corpse.root.position.z) + LYING_HEIGHT;
+    this.freeze(corpse, true);
+  }
+
+  private freeze(corpse: Corpse, frozen: boolean): void {
+    corpse.frozen = frozen;
+    setFrozen(corpse.root, frozen);
+    for (const extra of corpse.extras) setFrozen(extra, frozen);
   }
 
   private disposeBodies(corpse: Corpse): void {

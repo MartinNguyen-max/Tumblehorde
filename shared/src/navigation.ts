@@ -93,7 +93,7 @@ export function lineOfSight(map: MapId, a: Vec2, b: Vec2): boolean {
     const t = k / steps;
     const x = a.x + (b.x - a.x) * t;
     const z = a.z + (b.z - a.z) * t;
-    if (structuresNear(map, x, z).some((s) => insideStructure(s, x, z))) return false;
+    for (const s of structuresNear(map, x, z)) if (insideStructure(s, x, z)) return false;
   }
   return true;
 }

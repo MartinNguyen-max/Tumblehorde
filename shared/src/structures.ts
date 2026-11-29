@@ -47,25 +47,40 @@ export function structuresNear(map: MapId, x: number, z: number): readonly Struc
   return structureBuckets(map)[bucketIndex(x, z)] ?? NONE;
 }
 
+/**
+ * Each structure's turn, worked out once: sight lines test thousands of points against the
+ * buildings every step, and the cosine and sine were most of that work.
+ */
+const turns = new WeakMap<Structure, { c: number; n: number }>();
+
+function turnOf(s: Structure): { c: number; n: number } {
+  let turn = turns.get(s);
+  if (!turn) {
+    turn = { c: Math.cos(s.yaw), n: Math.sin(s.yaw) };
+    turns.set(s, turn);
+  }
+  return turn;
+}
+
 /** Point in the structure's own frame (x along its width, z along its depth). */
 function toLocal(s: Structure, x: number, z: number): Vec2 {
   const dx = x - s.x;
   const dz = z - s.z;
-  const c = Math.cos(s.yaw);
-  const n = Math.sin(s.yaw);
+  const { c, n } = turnOf(s);
   return { x: dx * c - dz * n, z: dx * n + dz * c };
 }
 
 function toWorldDir(s: Structure, x: number, z: number): Vec2 {
-  const c = Math.cos(s.yaw);
-  const n = Math.sin(s.yaw);
+  const { c, n } = turnOf(s);
   return { x: x * c + z * n, z: -x * n + z * c };
 }
 
 /** True if a point is inside the structure's footprint grown by `margin`. */
 export function insideStructure(s: Structure, x: number, z: number, margin = 0): boolean {
-  const p = toLocal(s, x, z);
-  return Math.abs(p.x) < s.width / 2 + margin && Math.abs(p.z) < s.depth / 2 + margin;
+  const dx = x - s.x;
+  const dz = z - s.z;
+  const { c, n } = turnOf(s);
+  return Math.abs(dx * c - dz * n) < s.width / 2 + margin && Math.abs(dx * n + dz * c) < s.depth / 2 + margin;
 }
 
 function boundingRadius(s: Structure): number {

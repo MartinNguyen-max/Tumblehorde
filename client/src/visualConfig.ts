@@ -62,6 +62,11 @@ export const ROMAN = {
 
 /** Viking looks: every warrior picks a beard, a pelt, a skin tone and maybe a helmet and a scar. */
 export const VIKING_LOOK = {
+  /**
+   * How many different warriors there are. Warriors who look alike share their meshes and draw in
+   * one call; a few hundred unique warriors drew one call per body part each and slowed big battles.
+   */
+  variants: 8,
   skins: ['#E8B08C', '#DDA27E', '#F0C2A0', '#D49272'],
   skinShades: ['#D49A76', '#C98E6A', '#DFAE8C', '#BE7E5E'],
   beards: ['#D9B45A', '#B8522A', '#6B4423', '#2A211C', '#C7C2B8', '#E3C77A'],

@@ -13,5 +13,5 @@ The player's notes after playing round 4. Ticked as it lands.
 
 ## Not found yet (needs a closer look in the game)
 - [ ] Galba's arrival scene was shown twice (which chapter?)
-- [ ] Sometimes everyone turns plain white and the background goes plain (seen in the duel with Hrolf and on the walk to the city)
+- [x] Sometimes everyone turns plain white and the background goes plain (a removed battle set disposed shared materials)
 - [ ] After the Greeks are beaten, the wizard's arrival showed nothing of him
