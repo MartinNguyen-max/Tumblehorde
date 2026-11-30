@@ -1293,8 +1293,9 @@ kbd {
 .army-pick select {
   border-color: color-mix(in srgb, var(--army) 60%, transparent);
 }
-/* Too narrow for the box beside the menu: the menu alone. */
-@media (max-width: 860px), (max-height: 560px) {
+/* Too narrow or too short for the box beside the menu: the menu alone. Laptops at 150% scaling
+   are about 550 px tall, and the box (about 260 px) still fits there. */
+@media (max-width: 860px), (max-height: 400px) {
   .preview {
     display: none;
   }
