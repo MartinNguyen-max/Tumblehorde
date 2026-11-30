@@ -32,6 +32,22 @@ Import the GitHub repo in Vercel with these settings:
 Online play shows "Coming soon" on the site until a server is named. Battles against bots
 and the campaign work as normal.
 
+## Own domain and Google (once)
+
+The game lives at **https://tumblehorde.mmaxlab.com**. `tumblehorde.vercel.app` keeps working.
+
+1. **Vercel:** open the project, then **Settings → Domains**, and add `tumblehorde.mmaxlab.com`.
+   Copy the CNAME value Vercel shows.
+2. **Simply.com:** open **mmaxlab.com → DNS** and add a record: type **CNAME**, name
+   `tumblehorde`, value from Vercel. Wait until Vercel shows **Valid Configuration**.
+3. **Google Search Console:** in the `mmaxlab.com` *Domain* property (it covers every
+   subdomain), go to **Sitemaps** and submit `https://tumblehorde.mmaxlab.com/sitemap.xml`.
+   Then use **URL inspection** on `https://tumblehorde.mmaxlab.com/` and click
+   **Request indexing**.
+
+The address is written in `client/index.html` (canonical, link previews), `client/public/robots.txt`
+and `client/public/sitemap.xml`. Change all three if it ever moves.
+
 ## 2. Install the tunnel program (once)
 
 In PowerShell:
