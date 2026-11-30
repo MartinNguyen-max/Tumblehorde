@@ -105,7 +105,7 @@ export const prologueMorning: Cutscene = {
 
     return [
       {
-        duration: 6,
+        duration: 4,
         fade: { from: 1, to: 0, time: 3 },
         music: 'monastery',
         sound: 'bell',

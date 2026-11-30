@@ -1301,6 +1301,51 @@ kbd {
   }
 }
 
+/* ---------- too small to play: phones, tablets and narrow windows ---------- */
+.too-small {
+  display: none;
+}
+/* Touch-only devices have no keyboard and mouse to play with, whatever their size. */
+@media (max-width: 720px), (max-height: 420px), (hover: none) and (pointer: coarse) {
+  .landing {
+    align-items: flex-start;
+    justify-content: center;
+    background: linear-gradient(180deg, rgba(14, 18, 26, 0.55) 0%, rgba(14, 18, 26, 0) 55%);
+  }
+  .landing-panel,
+  .preview {
+    display: none;
+  }
+  .too-small {
+    display: block;
+    pointer-events: auto;
+    width: min(380px, calc(100% - 32px));
+    /* Below the sound button and its hint in the top right corner. */
+    margin-top: 108px;
+    padding: 14px 18px 16px;
+    text-align: center;
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    background: rgba(14, 18, 26, 0.6);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+  .too-small .logo {
+    font-size: 38px;
+    transform-origin: center;
+  }
+  .too-small p {
+    margin: 8px 0 0;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .too-small p b {
+    font-size: 16px;
+    font-weight: 800;
+  }
+}
+
 /* ---------- the fights behind the menu ---------- */
 .reel-fade {
   position: fixed;

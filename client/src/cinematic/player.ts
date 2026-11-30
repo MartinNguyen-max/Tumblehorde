@@ -10,6 +10,8 @@ import { CUTSCENE,
   type Timeline,
   type TimelineStep,
 } from '@tumblehorde/shared';
+import { VOICE_CLIPS } from '../audio/voiceClips.ts';
+import { NARRATOR, voiceKey } from '../audio/voiceKey.ts';
 import { Matrix, Vector3 } from '../render/babylon.ts';
 import type { World } from '../render/world.ts';
 import type { CinematicOverlay } from './overlay.ts';
@@ -23,12 +25,39 @@ const TALK_SHARE = 0.8;
 /** The skip hint shows for the first seconds of a scene, and whenever Space is held. */
 const SKIP_HINT_TIME = 4;
 
-/** A beat with words stays at least as long as it takes to read them, even when it sets its own duration. */
-function beatDuration(beat: Beat): number {
+/** Silence after a recorded line before the next beat starts. */
+const CLIP_TAIL = 0.5;
+
+interface Clip {
+  key: string;
+  seconds: number;
+}
+
+/** The recorded voice of a beat's line, if it has one. */
+function clipOf(beat: Beat): Clip | null {
+  const key = beat.say
+    ? voiceKey(beat.say.who, beat.say.mood ?? 'neutral', beat.say.text)
+    : beat.narrate
+      ? voiceKey(NARRATOR, 'neutral', beat.narrate)
+      : null;
+  const seconds = key ? VOICE_CLIPS[key] : undefined;
+  return key && seconds !== undefined ? { key, seconds } : null;
+}
+
+/**
+ * A beat with words stays at least as long as it takes to read them, and to hear them when they
+ * are recorded, even when it sets its own duration.
+ */
+function beatDuration(beat: Beat, clip: Clip | null): number {
   const text = beat.say?.text ?? beat.narrate ?? beat.letter;
-  const reading = text ? lineDuration(text) * (beat.letter ? 2 : 1) : 0;
+  const reading = Math.max(text ? lineDuration(text) * (beat.letter ? 2 : 1) : 0, clip ? clip.seconds + CLIP_TAIL : 0);
   if (beat.duration !== undefined) return Math.max(beat.duration, reading);
   return text ? reading : PAUSE_BEAT;
+}
+
+/** The share of a beat a speaker's mouth moves: while their recording plays, or most of it. */
+function talkShare(clip: Clip | null, duration: number): number {
+  return clip && duration > 0 ? Math.min(1, clip.seconds / duration) : TALK_SHARE;
 }
 
 function setTalking(stage: Stage, who: string, on: boolean): void {
@@ -47,6 +76,7 @@ export class CutscenePlayer {
   private stage: Stage | null = null;
   private beats: Beat[] = [];
   private timings: BeatTiming[] = [];
+  private clips: (Clip | null)[] = [];
   private timeline: Timeline = createTimeline();
   private shot: Shot | null = null;
   private onDone: (() => void) | null = null;
@@ -75,7 +105,9 @@ export class CutscenePlayer {
     this.stage = stage;
     this.beats = scene.create(stage, story);
     stage.freezeSet();
-    this.timings = this.beats.map((beat) => ({ duration: beatDuration(beat), waits: beat.choice !== undefined }));
+    this.clips = this.beats.map(clipOf);
+    this.timings = this.beats.map((beat, i) => ({ duration: beatDuration(beat, this.clips[i] ?? null), waits: beat.choice !== undefined }));
+    this.sound?.preloadLines(this.clips.flatMap((clip) => (clip ? [clip.key] : [])));
     this.timeline = createTimeline();
     this.unseen.clear();
     this.shot = null;
@@ -121,7 +153,7 @@ export class CutscenePlayer {
     const progress = duration > 0 ? Math.min(1, this.timeline.elapsed / duration) : 1;
     if (beat && !this.unseen.has(this.timeline.beat)) {
       beat.during?.(stage, progress);
-      if (beat.say) setTalking(stage, beat.say.who, progress < TALK_SHARE);
+      if (beat.say) setTalking(stage, beat.say.who, progress < talkShare(this.clips[this.timeline.beat] ?? null, duration));
     }
     if (this.shot) stage.focus.copyFrom(frameShot(stage.camera, this.shot, progress, this.time));
     stage.update(dt);
@@ -165,6 +197,7 @@ export class CutscenePlayer {
         stage.finishMoves();
       }
       if (beat.say) setTalking(stage, beat.say.who, false);
+      if (this.clips[index]) this.sound?.stopLine();
     }
     for (const index of step.started) {
       const beat = this.beats[index];
@@ -188,12 +221,14 @@ export class CutscenePlayer {
     if (beat.shot) this.shot = unblock(typeof beat.shot === 'function' ? beat.shot() : beat.shot, stage.actors.values());
     this.overlay.setTitle(beat.title ?? null);
     this.overlay.setLetter(beat.letter ?? null);
+    const clip = this.clips[index] ?? null;
+    if (clip) this.sound?.playLine(clip.key);
     if (beat.say) {
       const actor = stage.actors.get(beat.say.who);
       const mood = beat.say.mood ?? 'neutral';
       if (actor) {
         actor.setMood(mood);
-        this.sound?.speak(actor.voice, mood, beatDuration(beat) * TALK_SHARE);
+        if (!clip) this.sound?.speak(actor.voice, mood, (timing?.duration ?? 0) * TALK_SHARE);
       }
       this.overlay.say(beat.say.as ?? beat.say.who, beat.say.text);
     } else if (beat.narrate) {

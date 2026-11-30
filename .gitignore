@@ -4,3 +4,7 @@ dist/
 .vite/
 .DS_Store
 promo/videos/
+
+# Local secrets (API keys)
+.env
+.env.*

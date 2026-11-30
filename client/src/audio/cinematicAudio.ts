@@ -34,31 +34,91 @@ const MOOD_VOICE: Record<Mood, MoodVoice> = {
 };
 
 const VOICE_LEVEL = 0.9;
+/** Recorded lines play dry and in front of the music, unlike the gibberish voices in the hall. */
+const LINE_LEVEL = 1.4;
 const EFFECT_LEVEL = 0.7;
 const MAX_PHRASES = 6;
+
+function lineUrl(key: string): string {
+  return `${import.meta.env.BASE_URL}voices/${key}.mp3`;
+}
+
+async function fetchLine(ctx: AudioContext, key: string): Promise<AudioBuffer | null> {
+  try {
+    const response = await fetch(lineUrl(key));
+    if (!response.ok) return null;
+    return await ctx.decodeAudioData(await response.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
 
 export class CinematicAudio implements CinematicSound {
   private readonly engine: AudioEngine;
   private music_: CutsceneMusic | null = null;
   private voiceOut: AudioNode | null = null;
+  private lineOut: AudioNode | null = null;
   private wanted: MusicCue = 'silence';
+  private readonly lines = new Map<string, Promise<AudioBuffer | null>>();
+  private line: AudioBufferSourceNode | null = null;
+  /** Bumped by every new or stopped line, so a clip that loads late never plays over the next. */
+  private lineTurn = 0;
 
   constructor(engine: AudioEngine) {
     this.engine = engine;
   }
 
   /** Builds the music and voice outputs once the sound is on. */
-  private outputs(): { ctx: AudioContext; music: CutsceneMusic; voices: AudioNode } | null {
+  private outputs(): { ctx: AudioContext; music: CutsceneMusic; voices: AudioNode; lines: AudioNode } | null {
     const direct = this.engine.directOut();
     if (!direct) return null;
-    if (!this.music_ || !this.voiceOut) {
+    if (!this.music_ || !this.voiceOut || !this.lineOut) {
       this.music_ = new CutsceneMusic(direct.ctx, direct.out);
       const level = direct.ctx.createGain();
       level.gain.value = VOICE_LEVEL;
       level.connect(createHall(direct.ctx, direct.out));
       this.voiceOut = level;
+      const lineLevel = direct.ctx.createGain();
+      lineLevel.gain.value = LINE_LEVEL;
+      lineLevel.connect(direct.out);
+      this.lineOut = lineLevel;
     }
-    return { ctx: direct.ctx, music: this.music_, voices: this.voiceOut };
+    return { ctx: direct.ctx, music: this.music_, voices: this.voiceOut, lines: this.lineOut };
+  }
+
+  private loadLine(ctx: AudioContext, key: string): Promise<AudioBuffer | null> {
+    let loading = this.lines.get(key);
+    if (!loading) {
+      loading = fetchLine(ctx, key);
+      this.lines.set(key, loading);
+    }
+    return loading;
+  }
+
+  preloadLines(keys: readonly string[]): void {
+    const out = this.outputs();
+    if (out) for (const key of keys) void this.loadLine(out.ctx, key);
+  }
+
+  playLine(key: string): void {
+    this.stopLine();
+    const out = this.outputs();
+    if (!out) return;
+    const turn = this.lineTurn;
+    void this.loadLine(out.ctx, key).then((buffer) => {
+      if (!buffer || turn !== this.lineTurn) return;
+      const source = out.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(out.lines);
+      source.start();
+      this.line = source;
+    });
+  }
+
+  stopLine(): void {
+    this.lineTurn++;
+    this.line?.stop();
+    this.line = null;
   }
 
   music(cue: MusicCue): void {
@@ -102,6 +162,7 @@ export class CinematicAudio implements CinematicSound {
   }
 
   stop(): void {
+    this.stopLine();
     this.wanted = 'silence';
     this.music_?.stop();
   }

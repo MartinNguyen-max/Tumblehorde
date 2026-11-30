@@ -59,6 +59,11 @@ export interface Cutscene {
 export interface CinematicSound {
   music(cue: MusicCue): void;
   speak(voice: VoiceSpec, mood: Mood, seconds: number): void;
+  /** Starts fetching recorded lines (by voiceKey) so they are ready when their beat comes. */
+  preloadLines(keys: readonly string[]): void;
+  /** Plays a recorded line, cutting off the one before. */
+  playLine(key: string): void;
+  stopLine(): void;
   effect(cue: SoundCue): void;
   /** Called every frame: starts the music if the sound was just turned on. */
   refresh(): void;
