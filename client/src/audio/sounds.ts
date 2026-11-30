@@ -96,11 +96,10 @@ export function pop(v: Voice): void {
   tone(v, 'sine', 500, 1400, 0.002, 0.07, 0.5);
 }
 
-/** A horse barging into someone: a heavy double thump and a "boing". */
+/** A horse barging into someone: a heavy double thump (the warbling "boing" sounded like a voice). */
 export function trample(engine: AudioEngine, v: Voice): void {
   tone(v, 'sine', 110, 40, 0.004, 0.2, 0.9);
   tone(v, 'sine', 100, 38, 0.004, 0.18, 0.7, 0.09);
-  wobblyTone(v, 'sine', 180, 260, 0.35, 0.25, 22, 0.25, 0.05);
   noiseBurst(engine, v, 'lowpass', 900, 200, 0.004, 0.15, 0.5);
 }
 

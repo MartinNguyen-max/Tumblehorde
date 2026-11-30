@@ -526,7 +526,10 @@ export const FORMATION_WHEEL = {
 
 /** Mixing and behaviour of the synthesized sound. Volumes are linear gains. */
 export const SOUND = {
+  /** The loudest the game gets, at the top of the volume slider. */
   master: 0.8,
+  /** The volume slider (0..1) is raised to this power, so its low end goes very quiet. */
+  volumeCurve: 2,
   effects: 0.9,
   /** At most this many effects and voices play at once. */
   maxVoices: 28,

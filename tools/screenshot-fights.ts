@@ -20,7 +20,7 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 const game = await openGame(URL, WIDTH, HEIGHT);
 await game.run(`(() => {
   const style = document.createElement('style');
-  style.textContent = '#sound-toggle, #sound-hint, .cine-skip { display: none !important; } body { cursor: none; }' +
+  style.textContent = '.sound-control, #sound-hint, .cine-skip { display: none !important; } body { cursor: none; }' +
     ' body.clean *:not(canvas) { visibility: hidden !important; } body.clean canvas { visibility: visible !important; }';
   document.head.appendChild(style);
   const t = window.tumblehorde;

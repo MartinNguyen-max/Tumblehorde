@@ -14,7 +14,10 @@
   <body>
     <canvas id="scene" tabindex="-1"></canvas>
 
-    <button id="sound-toggle" class="sound-toggle" aria-label="Toggle sound">🔇</button>
+    <div class="sound-control">
+      <input id="sound-volume" class="sound-volume" type="range" min="0" max="100" step="1" aria-label="Volume" />
+      <button id="sound-toggle" class="sound-toggle" aria-label="Toggle sound">🔇</button>
+    </div>
     <div id="sound-hint" class="sound-hint" hidden>Sound is off · click to turn it on</div>
     <div id="loading" class="loading">
       <div class="loading-logo">Tumblehorde</div>

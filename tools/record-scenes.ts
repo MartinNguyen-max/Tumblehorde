@@ -77,7 +77,7 @@ for (let i = 0; i < 120; i++) {
 // A clean picture: no sound button, no hints, no skip meter; sound on; one capture of the tab.
 await run(`(() => {
   const style = document.createElement('style');
-  style.textContent = '#sound-toggle, #sound-hint, .cine-skip { display: none !important; } body { cursor: none; }';
+  style.textContent = '.sound-control, #sound-hint, .cine-skip { display: none !important; } body { cursor: none; }';
   document.head.appendChild(style);
   document.getElementById('sound-toggle')?.click();
   return true;

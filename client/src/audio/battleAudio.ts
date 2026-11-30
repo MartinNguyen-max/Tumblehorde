@@ -43,6 +43,8 @@ export class BattleAudio {
     if (!view || !this.engine.enabled) return;
     this.noteFactions(view);
     const at = (id: number): UnitView | undefined => view.units[id];
+    // Men run down by a horse only get the thump: the slide whistle on top sounded like a weird voice.
+    const trampled = new Set<number>();
     for (const event of events) {
       switch (event.type) {
         case 'swing': {
@@ -60,7 +62,7 @@ export class BattleAudio {
           if (v && event.blocked) clang(this.engine, v);
           else if (v) bonk(this.engine, v);
           if (!event.blocked && u.kind !== 'horse' && Math.random() < SOUND.oofChance) this.say(u, SAY.oof, 'oof', 0, SOUND.voiceGap, u.id);
-          if (!event.blocked && Math.hypot(event.knockback.x, event.knockback.z) > LAUNCH_SPEED) this.whistle(u);
+          if (!event.blocked && !trampled.has(u.id) && Math.hypot(event.knockback.x, event.knockback.z) > LAUNCH_SPEED) this.whistle(u);
           break;
         }
         case 'death': {
@@ -69,14 +71,13 @@ export class BattleAudio {
           this.say(u, SAY.death, 'death', 0, SOUND.crowdGap, u.id);
           const v = this.engine.voice(u, 0.6, 'pop', SOUND.crowdGap);
           if (v) pop({ ...v, t: v.t + 0.05 });
-          if (Math.hypot(event.knockback.x, event.knockback.z) > LAUNCH_SPEED) this.whistle(u);
+          if (!trampled.has(u.id) && Math.hypot(event.knockback.x, event.knockback.z) > LAUNCH_SPEED) this.whistle(u);
           break;
         }
         case 'trample': {
-          const u = at(event.targetId) ?? null;
-          const v = this.engine.voice(u, 0.9, 'trample', SOUND.crowdGap);
+          trampled.add(event.targetId);
+          const v = this.engine.voice(at(event.targetId) ?? null, 0.9, 'trample', SOUND.crowdGap);
           if (v) trample(this.engine, v);
-          if (u) this.whistle(u);
           break;
         }
         case 'splash': {

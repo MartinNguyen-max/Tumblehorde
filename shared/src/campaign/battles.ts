@@ -157,7 +157,7 @@ export const STORY_BATTLE = {
   /** How long they hold before the retreat is sounded. */
   risenStand: 70,
   /** The ship: the wizard alone, hard to kill but not unkillable, and the son's old companion. */
-  wizardKit: { hp: 2600, damage: 2.4, block: 0.4 },
+  wizardKit: { hp: 1800, damage: 2, block: 0.3 },
   /** Near the end the wizard calls two of the dead up onto the deck beside him: ordinary dead, not the risen of the square. */
   wizardSummons: { atHealth: 0.2, count: 2 },
   companionKit: { hp: 500, damage: 1.2, block: 0.3 },

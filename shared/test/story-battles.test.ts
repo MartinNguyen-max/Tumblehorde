@@ -5,7 +5,7 @@ import { newSave } from '../src/campaign/save.ts';
 import { HERO, ZOMBIE } from '../src/config.ts';
 import { killUnit } from '../src/combat.ts';
 import { declareVictory, stepMatch } from '../src/match.ts';
-import { livingSoldiers } from '../src/orders.ts';
+import { applyCommand, livingSoldiers } from '../src/orders.ts';
 import { createMatch } from '../src/setup.ts';
 import type { MatchState } from '../src/types.ts';
 
@@ -31,6 +31,20 @@ describe('the story battles', () => {
       expect(state.phase).toBe('playing');
     }
     expect(campaignBattle('prologue', saveAt('prologue'))).toBeNull();
+  }, 30000);
+
+  it('no story battle lets the player split the army', () => {
+    for (const chapter of CHAPTERS.filter((c) => c.kind === 'battle')) {
+      const battle = campaignBattle(chapter.id, saveAt(chapter.id, true));
+      const state = createMatch(battle!.settings);
+      run(state, DT);
+      const before = state.armies[0]!.groupCount;
+      for (const groupCount of [2, 3]) {
+        expect(applyCommand(state, 0, { type: 'split', groupCount }), chapter.id).toBe(false);
+      }
+      expect(state.armies[0]!.groupCount, chapter.id).toBe(before);
+      expect(state.events.some((e) => e.type === 'split' && e.armyId === 0), chapter.id).toBe(false);
+    }
   }, 30000);
 
   it('the forest road: Cassian and Varro, the two villagers, five bandits', () => {

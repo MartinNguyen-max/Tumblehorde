@@ -37,6 +37,28 @@ function storeEnabled(on: boolean): void {
   }
 }
 
+const VOLUME_KEY = 'tumblehorde.volume';
+const FULL_VOLUME = 1;
+/** Seconds a volume or on/off change takes, so it never clicks. */
+const VOLUME_GLIDE = 0.05;
+
+function readStoredVolume(): number {
+  try {
+    const stored = Number(localStorage.getItem(VOLUME_KEY) ?? FULL_VOLUME);
+    return Number.isFinite(stored) ? Math.min(FULL_VOLUME, Math.max(0, stored)) : FULL_VOLUME;
+  } catch {
+    return FULL_VOLUME;
+  }
+}
+
+function storeVolume(volume: number): void {
+  try {
+    localStorage.setItem(VOLUME_KEY, String(volume));
+  } catch {
+    // Private mode: the volume is simply not remembered.
+  }
+}
+
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -46,18 +68,27 @@ export class AudioEngine {
   private readonly lastPlayed = new Map<string, number>();
   private playing = 0;
   enabled = readStoredEnabled();
+  /** The volume slider, 0..1; remembered between visits. */
+  volume = readStoredVolume();
 
   /** Sound is off by default; turning it on must happen in a click so the browser allows it. */
   setEnabled(on: boolean): void {
     this.enabled = on;
     storeEnabled(on);
-    if (on) {
-      const ctx = this.context();
-      void ctx.resume();
-      this.master?.gain.setTargetAtTime(SOUND.master, ctx.currentTime, 0.05);
-    } else if (this.ctx && this.master) {
-      this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
-    }
+    if (on) void this.context().resume();
+    this.applyLevel();
+  }
+
+  setVolume(volume: number): void {
+    this.volume = Math.min(FULL_VOLUME, Math.max(0, volume));
+    storeVolume(this.volume);
+    this.applyLevel();
+  }
+
+  private applyLevel(): void {
+    if (!this.ctx || !this.master) return;
+    const level = this.enabled ? SOUND.master * this.volume ** SOUND.volumeCurve : 0;
+    this.master.gain.setTargetAtTime(level, this.ctx.currentTime, VOLUME_GLIDE);
   }
 
   private context(): AudioContext {
