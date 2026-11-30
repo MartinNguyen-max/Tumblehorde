@@ -76,10 +76,10 @@ router.
    It prints an address like `https://funny-words-here.trycloudflare.com`. Leave this
    window open too.
 
-3. **Make the game link.** Take the Vercel address, add `?server=`, then the tunnel address
+3. **Make the game link.** Take the game address, add `?server=`, then the tunnel address
    with `https` changed to `wss`:
    ```
-   https://tumblehorde.vercel.app/?server=wss://funny-words-here.trycloudflare.com
+   https://tumblehorde.mmaxlab.com/?server=wss://funny-words-here.trycloudflare.com
    ```
    The tunnel address changes every time, so make a new link each time.
 

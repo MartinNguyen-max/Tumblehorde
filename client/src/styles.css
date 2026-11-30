@@ -308,6 +308,13 @@ kbd {
   color: rgba(255, 255, 255, 0.75);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
+.foot a {
+  color: #fff;
+  text-underline-offset: 2px;
+}
+.foot a:hover {
+  color: var(--accent);
+}
 
 /* ---------- overlays ---------- */
 .overlay {

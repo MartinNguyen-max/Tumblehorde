@@ -6,6 +6,10 @@ Play **battles** (Romans or Vikings against bots, or online against friends) or 
 a long story from a monk's burned monastery, through prison, the arena and the legion, to the
 last battle against Hrolf the Red and one last night. See `docs/STORY.md`.
 
+### [▶ Play now at tumblehorde.mmaxlab.com](https://tumblehorde.mmaxlab.com)
+
+Part of [M.MaxLab](https://mmaxlab.com), where all my projects live.
+
 ## Documents
 
 Read in this order:
