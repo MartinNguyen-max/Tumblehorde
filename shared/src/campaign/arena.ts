@@ -16,7 +16,7 @@ export const ARENA = {
   /** Seconds the bots hold before charging: arena fighters do not need to form up. */
   prepareTime: 3,
   /** Battles in the arena are small; the army size setting is not used. */
-  armySize: 15,
+  armySize: 10,
 } as const;
 
 /** The podium wall as a ring of straight segments. */

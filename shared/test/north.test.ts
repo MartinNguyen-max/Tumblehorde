@@ -10,7 +10,7 @@ import { killAllBut, soldiersOf } from './helpers.ts';
 const DT = 1 / 30;
 
 function northMatch(): MatchState {
-  return createMatch(defaultSettings({ map: 'north', armySize: 15, armies: [{ name: 'A', team: 0, isBot: true, faction: 'viking' }, { name: 'B', team: 1, isBot: true, faction: 'roman' }] }));
+  return createMatch(defaultSettings({ map: 'north', armySize: 10, armies: [{ name: 'A', team: 0, isBot: true, faction: 'viking' }, { name: 'B', team: 1, isBot: true, faction: 'roman' }] }));
 }
 
 function slideDistance(state: MatchState, unit: Unit, x: number, z: number): number {

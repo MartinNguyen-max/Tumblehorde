@@ -38,13 +38,3 @@ export function isPeopleId(value: unknown): value is PeopleId {
   return typeof value === 'string' && (PEOPLE_IDS as readonly string[]).includes(value);
 }
 
-/**
- * The people of each bot army: allies are your people; enemies are whom you picked, or with
- * "mixed" every enemy a different people from yours, in turn.
- */
-export function peopleOfArmy(index: number, mine: PeopleId, enemies: PeopleId | 'mixed', ally: boolean): PeopleId {
-  if (index === 0 || ally) return mine;
-  if (enemies !== 'mixed') return enemies;
-  const others = PEOPLE_IDS.filter((p) => p !== mine);
-  return others[(index - 1) % others.length] ?? mine;
-}

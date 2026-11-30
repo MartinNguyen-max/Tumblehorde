@@ -19,7 +19,7 @@ function run(state: MatchState, seconds: number, moveX = 0, moveZ = 0): void {
 }
 
 /** A match where the enemy is parked far away and cannot interfere. */
-function quietMatch(size: ArmySize = 15, mix: ArmyMix = 'legion'): MatchState {
+function quietMatch(size: ArmySize = 10, mix: ArmyMix = 'legion'): MatchState {
   const state = newMatch({ armySize: size, mix, armies: [
     { name: 'You', team: 0, isBot: false },
     { name: 'Far', team: 1, isBot: false },
@@ -44,9 +44,9 @@ describe('army composition', () => {
   });
 
   it('gives every rider a horse', () => {
-    const state = newMatch({ armySize: 40, mix: 'mixed' });
+    const state = newMatch({ armySize: 25, mix: 'mixed' });
     const riders = soldiersOf(state, 0).filter((u) => u.kind === 'rider');
-    expect(riders).toHaveLength(ARMY.mixes.mixed[40].rider);
+    expect(riders).toHaveLength(ARMY.mixes.mixed[25].rider);
     for (const rider of riders) {
       const horse = rider.mountId === null ? undefined : state.units[rider.mountId];
       expect(horse?.kind).toBe('horse');
@@ -90,7 +90,7 @@ describe('orders', () => {
   });
 
   it('a long line puts everyone in one rank', () => {
-    const state = quietMatch(15);
+    const state = quietMatch(25);
     const me = place(commanderOf(state, 0), -70, 0, Math.PI / 2);
     applyCommand(state, 0, { type: 'formation', formation: 'line' });
     run(state, 10);
@@ -150,7 +150,7 @@ describe('orders', () => {
   });
 
   it('Advance moves a holding formation a few steps towards where the commander looks', () => {
-    const state = quietMatch(15);
+    const state = quietMatch(10);
     const me = place(commanderOf(state, 0), -70, 0, Math.PI / 2);
     applyCommand(state, 0, { type: 'order', order: 'hold', group: null });
     run(state, 8);
@@ -197,7 +197,7 @@ describe('orders', () => {
     expect(groupForKind('rider', 2)).toBe(0);
     expect(groupForKind('rider', 3)).toBe(2);
     expect(groupForKind('swordsman', 3)).toBe(0);
-    const state = quietMatch(15, 'mixed');
+    const state = quietMatch(10, 'mixed');
     applyCommand(state, 0, { type: 'split', groupCount: 3 });
     const army = state.armies[0]!;
     expect(army.groupCount).toBe(3);

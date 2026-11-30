@@ -1,4 +1,5 @@
 import { ARENA_MAP } from './campaign/arena.ts';
+import type { ArmySize } from './types.ts';
 /** The battlefields offered for battles. Each has its own terrain shape, its own obstacles and its own way of starting. */
 export const MAP_IDS = ['meadow', 'castle', 'city', 'north'] as const;
 /** Places only the story goes to; never offered (or picked at random) for a battle. */
@@ -400,7 +401,7 @@ export const LONGSHIP = {
   /** The mast in the middle of the deck. */
   mast: 0.8,
   /** A battle on the ship keeps its armies this small: the deck holds no more. */
-  maxArmySize: 15,
+  maxArmySize: 10,
   /** How far inside the rails and shield walls a soldier starts. */
   boardMargin: 0.7,
 } as const;
@@ -414,8 +415,8 @@ export function keepOnBoard(map: MapId, point: { x: number; z: number }): { x: n
 }
 
 /** The army size a battle on `map` is fought with: as chosen, but never more than the ship's deck holds. */
-export function armySizeOn(map: MapId, chosen: number): number {
-  return map === 'longship' ? Math.min(chosen, LONGSHIP.maxArmySize) : chosen;
+export function armySizeOn(map: MapId, chosen: ArmySize): ArmySize {
+  return map === 'longship' && chosen > LONGSHIP.maxArmySize ? LONGSHIP.maxArmySize : chosen;
 }
 
 function longship(): Structure[] {

@@ -16,7 +16,7 @@ function run(state: MatchState, seconds: number): void {
 }
 
 function twoPlayers(map: 'meadow' | 'city'): MatchState {
-  return newMatch({ map, armySize: 15, armies: [{ name: 'You', team: 0, isBot: false }, { name: 'Them', team: 1, isBot: false }] });
+  return newMatch({ map, armySize: 10, armies: [{ name: 'You', team: 0, isBot: false }, { name: 'Them', team: 1, isBot: false }] });
 }
 
 describe('splitting the army in two', () => {
@@ -27,8 +27,8 @@ describe('splitting the army in two', () => {
     const army = state.armies[0]!;
     expect(isSplitInHalves(state, army)).toBe(true);
     const groups = soldiersOf(state, 0).map((s) => s.group);
-    expect(groups.filter((g) => g === 0)).toHaveLength(8);
-    expect(groups.filter((g) => g === 1)).toHaveLength(7);
+    expect(groups.filter((g) => g === 0)).toHaveLength(5);
+    expect(groups.filter((g) => g === 1)).toHaveLength(5);
     applyCommand(state, 0, { type: 'order', order: 'attack', group: 1 });
     expect(army.groupOrders[0]?.order).toBe('hold');
     expect(army.groupOrders[1]?.order).toBe('attack');

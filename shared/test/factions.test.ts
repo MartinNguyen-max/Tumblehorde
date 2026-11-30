@@ -13,7 +13,7 @@ const DT = 1 / 30;
 
 function vikingsVsRomans(): MatchState {
   return newMatch({
-    armySize: 15,
+    armySize: 10,
     armies: [
       { name: 'Jarl', team: 0, isBot: false, faction: 'viking' },
       { name: 'Legate', team: 1, isBot: false, faction: 'roman' },
@@ -51,7 +51,7 @@ describe('the Viking faction', () => {
     let bitten = 0;
     const trials = 60;
     for (let i = 0; i < trials; i++) {
-      const roman = place(soldiersOf(state, 1)[i % 15]!, 0, 1.5, Math.PI);
+      const roman = place(soldiersOf(state, 1)[i % 10]!, 0, 1.5, Math.PI);
       roman.hp = roman.maxHp;
       roman.stunTimer = 0;
       roman.shieldUp = true;
@@ -111,7 +111,7 @@ describe('Romans against Vikings', () => {
       const factions: [Faction, Faction] = seed % 2 === 0 ? ['viking', 'roman'] : ['roman', 'viking'];
       const state = createMatch(
         defaultSettings({
-          armySize: 15,
+          armySize: 10,
           seed,
           armies: [
             { name: 'A', team: 0, isBot: true, faction: factions[0] },

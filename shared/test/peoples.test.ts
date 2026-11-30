@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { armySizeOn, isSkirmishMap, LONGSHIP, MAP_IDS, MAPS, SKIRMISH_MAP_IDS } from '../src/maps.ts';
 import { stepMatch } from '../src/match.ts';
-import { PEOPLE_IDS, BATTLE_PEOPLES, peopleOfArmy } from '../src/peoples.ts';
+import { PEOPLE_IDS, BATTLE_PEOPLES } from '../src/peoples.ts';
 import { createMatch, defaultSettings } from '../src/setup.ts';
 import { armySpawn } from '../src/spawn.ts';
 import { insideStructure, mapStructures } from '../src/structures.ts';
@@ -28,18 +28,6 @@ describe('the peoples of a battle against bots', () => {
     expect(state.phase).toBe('playing');
     expect(state.units.every((u) => Number.isFinite(u.pos.x) && Number.isFinite(u.pos.z))).toBe(true);
   });
-
-  it('allies share your people; enemies are whom you picked', () => {
-    expect(peopleOfArmy(0, 'mongol', 'greek', false)).toBe('mongol');
-    expect(peopleOfArmy(2, 'mongol', 'greek', true)).toBe('mongol');
-    expect(peopleOfArmy(1, 'mongol', 'greek', false)).toBe('greek');
-  });
-
-  it('mixed: every enemy a different people, none of them yours', () => {
-    const enemies = [1, 2, 3].map((i) => peopleOfArmy(i, 'roman', 'mixed', false));
-    expect(new Set(enemies).size).toBe(3);
-    expect(enemies).not.toContain('roman');
-  });
 });
 
 describe('the battlefields in the menu', () => {
@@ -56,7 +44,7 @@ describe('the battlefields in the menu', () => {
     const settings = defaultSettings({
       map,
       mode,
-      armySize: armySizeOn(map, 40) as 15,
+      armySize: armySizeOn(map, 25),
       armies: [0, 1, 2, 3].map((i) => ({ name: `A${i}`, team: i % 2, isBot: true })),
     });
     const state = createMatch(settings);

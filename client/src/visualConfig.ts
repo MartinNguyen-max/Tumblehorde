@@ -590,3 +590,64 @@ export const HUD = {
   killFeedSeconds: 5,
   killFeedMax: 5,
 } as const;
+
+/** The menu's line-up of the armies picked, left to right, you first. */
+export const LINEUP = {
+  /** Where figures stand, in meters: commander in front, soldiers behind. */
+  commanderZ: -0.4,
+  soldierSpread: 0.85,
+  soldierZ: 0.6,
+  /** Soldiers keep within this share of their army's slice of the stage. */
+  groupFill: 0.28,
+  /** The share of the visible width the armies spread over. */
+  stageMargin: 0.92,
+  /** Each army turns this far towards the middle. */
+  inwardTurn: 0.35,
+  camera: { x: 0, y: 1.6, z: -6.6, targetY: 1.0, fov: 0.62 },
+  sunDirection: [0.4, -1, 0.8] as const,
+  sunIntensity: 1.25,
+  hemiIntensity: 0.75,
+  shadowMapSize: 512,
+  /** Freshly picked figures cheer, one after the other. */
+  cheerDelay: 0.12,
+  /** A gentle sway of the whole line-up, so it is alive without distracting. */
+  swayAmount: 0.12,
+  swaySpeed: 0.35,
+  maxFrameTime: 0.1,
+  fallbackPalette: { body: '#888888', trim: '#555555', name: 'Grey' },
+} as const;
+
+/**
+ * The battles behind the menu: always the same short clips of fights from the campaign, one after
+ * another, whatever is picked in the menu. Each clip starts where the fighting starts.
+ */
+export const SHOWREEL = {
+  /** Seconds each clip is shown before the next. */
+  sceneSeconds: 9,
+  /** Seconds of the fade to dark at the end of a clip. */
+  fadeSeconds: 0.6,
+  /** Bots form up only this long. */
+  prepareTime: 3,
+  /**
+   * Behind the fade the battle is run ahead until the first blow lands (or this many seconds
+   * at most), this many steps a frame, so a clip opens on the fighting.
+   */
+  maxLeadSeconds: 24,
+  leadStepsPerFrame: 60,
+  /** Fighting seen for this many seconds is where the camera looks. */
+  actionMemory: 1.5,
+  /** How quickly the camera follows the fighting. */
+  followRate: 1.2,
+  scenes: [
+    // On the ship the camera keeps one high angle: going round, it would end up behind the hull and sail.
+    { chapter: 'the-ship', title: 'The Ship', line: 'Two men against the wizard', distance: 18, pitch: 0.72, yaw: -0.6 },
+    { chapter: 'last-battle', title: 'The Last Battle', line: 'Hrolf the Red and his horde', distance: 32, pitch: 0.5 },
+    { chapter: 'open-field', title: 'The Open Field', line: 'The Mongols ride', distance: 34, pitch: 0.45 },
+    // Inside the ring of legionaries round the duel (11 m out from the middle), or they hide the fight.
+    { chapter: 'the-duel', title: 'The Duel', line: 'Cassian against Hrolf the Red', distance: 8, pitch: 0.5 },
+    { chapter: 'greek-feast', title: 'The Feast of the Greeks', line: 'Surrounded in their own city', distance: 28, pitch: 0.55 },
+    { chapter: 'burning-village', title: 'The Burning Village', line: 'Raiders from the sea', distance: 26, pitch: 0.5 },
+    { chapter: 'border-fort', title: 'The Border Fort', line: 'Storming the gate', distance: 30, pitch: 0.5 },
+    { chapter: 'brothers', title: 'Brothers', line: 'The last war', distance: 30, pitch: 0.5 },
+  ],
+} as const;

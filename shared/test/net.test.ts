@@ -51,7 +51,7 @@ describe('snapshot codec', () => {
 
   it('stays small enough for 20 snapshots per second', () => {
     const settings = defaultSettings({
-      armySize: 40,
+      armySize: 25,
       armies: [0, 1, 2, 3].map((i) => ({ name: `P${i}`, team: i, isBot: false })),
     });
     const bytes = encodeSnapshot(matchView(createMatch(settings)));
@@ -66,7 +66,7 @@ describe('lobby rules', () => {
     hostId: 'a',
     phase: 'lobby',
     mode,
-    armySize: 15,
+    armySize: 10,
     map,
     players: teams.map((team, i) => ({ sessionId: String(i), name: `P${i}`, team, connected: true })),
   });
@@ -112,7 +112,7 @@ describe('message validation', () => {
       hostId: 'a',
       phase: 'lobby',
       mode,
-      armySize: 15,
+      armySize: 10,
       map,
       players: teams.map((team, i) => ({ sessionId: `s${i}`, name: `P${i}`, team, connected: true })),
     });
@@ -130,6 +130,9 @@ describe('message validation', () => {
     expect(sanitizeLobbySettings({ mode: 'teams', armySize: 25, peoples: 'aliens' })).toBeNull();
     expect(sanitizeLobbySettings({ mode: 'teams', armySize: 25, map: 'moon' })).toBeNull();
     expect(sanitizeLobbySettings({ mode: 'teams', armySize: 20 })).toBeNull();
+    expect(sanitizeLobbySettings({ mode: 'teams', armySize: 15 })).toBeNull();
+    expect(sanitizeLobbySettings({ mode: 'teams', armySize: 40 })).toBeNull();
+    expect(sanitizeLobbySettings({ mode: 'ffa', armySize: 10 })?.armySize).toBe(10);
     expect(sanitizeLobbySettings({ mode: 'chaos', armySize: 25 })).toBeNull();
   });
 

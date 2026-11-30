@@ -1,3 +1,4 @@
+import { ARMY } from '../config.ts';
 import { CAPITAL_POINTS, DUEL_POINTS, FOREST_POINTS, FORT_POINTS, FORTRESS_POINTS, LONGSHIP_POINTS, type MapPoint, NORTH_POINTS, RIVER_POINTS, SEWER_POINTS, STEPPE_POINTS, VILLAGE_POINTS } from '../maps.ts';
 import { declareVictory } from '../match.ts';
 import type { ArmySetup, BotStyle, Faction, Formation, MatchSettings, MatchState, Order } from '../types.ts';
@@ -310,7 +311,7 @@ function army(side: Side): ArmySetup {
 }
 
 function settings(map: MatchSettings['map'], armies: ArmySetup[], prepareTime: number = STORY_BATTLE.prepareTime): MatchSettings {
-  return { mode: 'teams', armySize: 15, armies, seed: STORY_BATTLE.seed, map, prepareTime, noSplit: true };
+  return { mode: 'teams', armySize: ARMY.sizes[0], armies, seed: STORY_BATTLE.seed, map, prepareTime, noSplit: true };
 }
 
 /** A raiding horde: many, weak, and all running at you at once. */

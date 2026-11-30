@@ -146,7 +146,7 @@ describe('bot strategy', () => {
 
 describe('a commander on horseback', () => {
   it('charges through a locked shield wall and knocks the soldiers flat', () => {
-    const state = newMatch({ armySize: 15 }, { commanderHorses: true });
+    const state = newMatch({ armySize: 10 }, { commanderHorses: true });
     const me = commanderOf(state, 0);
     const horse = state.units[me.mountId!]!;
     const [a, b] = soldiersOf(state, 1);

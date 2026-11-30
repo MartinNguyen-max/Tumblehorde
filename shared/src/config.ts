@@ -448,18 +448,16 @@ export const ARROW = {
 } as const;
 
 export const ARMY = {
-  sizes: [15, 25, 40] as const,
+  sizes: [10, 25] as const,
   /** Soldiers per army for each mix. Archers and cavalry are parked for now (see `ArmyMix`). */
   mixes: {
     legion: {
-      15: { swordsman: 15, archer: 0, rider: 0 },
+      10: { swordsman: 10, archer: 0, rider: 0 },
       25: { swordsman: 25, archer: 0, rider: 0 },
-      40: { swordsman: 40, archer: 0, rider: 0 },
     },
     mixed: {
-      15: { swordsman: 9, archer: 4, rider: 2 },
+      10: { swordsman: 6, archer: 3, rider: 1 },
       25: { swordsman: 15, archer: 7, rider: 3 },
-      40: { swordsman: 24, archer: 11, rider: 5 },
     },
   },
   defaultMix: 'legion' as const,

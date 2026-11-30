@@ -99,3 +99,7 @@ heroes other than Cassian are knocked out instead of dying, until the story says
   Night Raid (the northern fortress), the Last Battle (Galba's cohorts) and the Open Field (the
   fortress garrison marches south). The chapter card says who came. 15 was found by simulating the
   legion holding a shield ring: below it these battles are mostly lost, at 15 mostly won.
+
+## Ideas for later
+
+Story ideas that are not planned yet (Book V, flashbacks, new fight types) are kept in `IDEAS.md`.

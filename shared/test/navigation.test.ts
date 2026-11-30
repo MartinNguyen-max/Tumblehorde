@@ -55,18 +55,18 @@ describe('navigation', () => {
   });
 
   it('brings soldiers through the gate to a spot inside the castle', () => {
-    const state = newMatch({ map: 'castle', armySize: 15, armies: [{ name: 'You', team: 1, isBot: false }, { name: 'Keep', team: 0, isBot: false }] });
+    const state = newMatch({ map: 'castle', armySize: 10, armies: [{ name: 'You', team: 1, isBot: false }, { name: 'Keep', team: 0, isBot: false }] });
     place(commanderOf(state, 1), CASTLE.east - 8, 0);
     const army = state.armies[0]!;
-    for (const s of soldiersOf(state, 0)) place(s, OUTSIDE.x - 5 + (s.id % 5), OUTSIDE.z + Math.floor((s.id % 15) / 5));
+    for (const s of soldiersOf(state, 0)) place(s, OUTSIDE.x - 5 + (s.id % 5), OUTSIDE.z + Math.floor((s.id % 10) / 5));
     holdAt(state, army, INSIDE, 0);
     for (let t = 0; t < 30; t += DT) stepMatch(state, new Map([[0, neutralInput()]]), DT);
     const inside = soldiersOf(state, 0).filter((s) => s.pos.x > CASTLE.west + 2);
-    expect(inside.length).toBeGreaterThanOrEqual(13);
+    expect(inside.length).toBeGreaterThanOrEqual(9);
   });
 
   it('keeps every formation place out of the houses in the city', () => {
-    const state = newMatch({ map: 'city', armySize: 40 });
+    const state = newMatch({ map: 'city', armySize: 25 });
     applyCommand(state, 0, { type: 'formation', formation: 'line' });
     for (const slot of formationTargets(state, state.armies[0]!).values()) expect(isWalkable('city', slot.x, slot.z)).toBe(true);
   });

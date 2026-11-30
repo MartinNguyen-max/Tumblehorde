@@ -1,5 +1,4 @@
-import { Vector3 } from './render/babylon.ts';
-import { defaultSettings, MATCH, type MapId, mapFromRandom, type MatchSettings, type MatchView } from '@tumblehorde/shared';
+import { MATCH, type MapId, type MatchSettings, type MatchView } from '@tumblehorde/shared';
 import { GameController } from './game/controller.ts';
 import { LocalSession, type Session } from './game/session.ts';
 import { InputState } from './input/input.ts';
@@ -7,7 +6,7 @@ import { OnlineLobby, onlineEnabled, roomCodeFromUrl } from './online/lobby.ts';
 import { OnlineSession } from './online/onlineSession.ts';
 import { BattleRenderer } from './render/battle.ts';
 import { FollowCamera } from './render/camera.ts';
-import { createWorld, loadMap, setShadowArea, updateWeather } from './render/world.ts';
+import { createWorld, loadMap, updateWeather } from './render/world.ts';
 import { byId } from './ui/dom.ts';
 import { Hud } from './ui/hud.ts';
 import { Landing, readStoredName } from './ui/landing.ts';
@@ -21,8 +20,8 @@ import { BattleSet } from './campaign/battleSet.ts';
 import { Campaign } from './campaign/campaign.ts';
 import { CampaignMenu } from './campaign/menu.ts';
 import { CinematicAudio } from './audio/cinematicAudio.ts';
+import { Showreel } from './game/showreel.ts';
 
-const DEMO_CAMERA = { distance: 62, pitch: 0.55, height: 1 } as const;
 const PLAY_CAMERA = { distance: CAMERA.distance, pitch: CAMERA.startPitch } as const;
 const MAX_FRAME_TIME = 0.1;
 
@@ -82,7 +81,6 @@ async function boot(): Promise<void> {
   window.addEventListener('beforeunload', (e) => {
     if (controller) e.preventDefault();
   });
-  let demo: Session | null = null;
   let rematch: (() => void) | null = null;
 
   /** The scenery a battle against bots needs on top of its map: on the ship, the ship and the sea. */
@@ -102,15 +100,8 @@ async function boot(): Promise<void> {
     hud.setMap(map);
   };
 
-  const startDemo = (settings?: MatchSettings): void => {
-    const preview = settings ?? landing.previewSettings();
-    useMap(preview.map);
-    dressMap(preview.map);
-    demo = new LocalSession(preview, null);
-    camera.setMode('third');
-    camera.distance = DEMO_CAMERA.distance;
-    camera.pitch = DEMO_CAMERA.pitch;
-  };
+  // The fights behind the menu: the same loop of campaign battles, whatever is picked.
+  const reel = new Showreel(world, renderer, camera, { useMap }, byId('reel-caption'), byId('reel-fade'));
 
   const stopBattle = (): void => {
     controller?.dispose();
@@ -130,10 +121,10 @@ async function boot(): Promise<void> {
     renderer.clear();
   };
 
-  /** The campaign takes over the screen: no battle, no menu, no demo behind it. */
+  /** The campaign takes over the screen: no battle, no menu, no fights behind it. */
   const enterCampaign = (): void => {
     stopBattle();
-    demo = null;
+    reel.stop();
     renderer.clear();
     landing.setVisible(false);
     onlineLobby.hide();
@@ -145,7 +136,7 @@ async function boot(): Promise<void> {
     onlineLobby.hide();
     landing.setVisible(true);
     if (message) landing.onlineHint.textContent = message;
-    startDemo();
+    reel.start();
     campaignMenu.refresh();
   };
 
@@ -159,7 +150,7 @@ async function boot(): Promise<void> {
   };
 
   const startSession = (session: Session, again: () => void, finished?: (view: MatchView) => void): void => {
-    demo = null;
+    reel.stop();
     stopBattle();
     useMap(session.map);
     hud.reset();
@@ -190,7 +181,7 @@ async function boot(): Promise<void> {
       startSession(new OnlineSession(room, start), () => {
         stopBattle();
         onlineLobby.show();
-        startDemo();
+        reel.start();
       });
     },
     onClosed: (reason) => showLanding(reason),
@@ -220,9 +211,6 @@ async function boot(): Promise<void> {
     },
     onCreateRoom: (name) => void enterOnline(() => onlineLobby.create(name)),
     onJoinRoom: (name, code) => void enterOnline(() => onlineLobby.join(name, code)),
-    onPreview: (settings) => {
-      if (!controller) startDemo(settings);
-    },
   });
 
   const results = new Results({
@@ -263,17 +251,8 @@ async function boot(): Promise<void> {
     if (controller) controller.frame(dt, now);
     if (campaign.active) {
       campaign.frame(dt);
-    } else if (!controller && demo) {
-      demo.update(dt);
-      renderer.handleEvents(demo.takeEvents(), now);
-      const view = demo.view();
-      if (view) {
-        renderer.sync(view, dt, now);
-        if (view.phase === 'over') startDemo();
-      }
-      camera.orbit(dt);
-      camera.update(dt, { x: 0, y: 0, z: 0 }, DEMO_CAMERA.height);
-      setShadowArea(world.sun, Vector3.Zero());
+    } else if (!controller) {
+      reel.frame(dt, now);
     }
     updateWeather(world, dt);
     world.scene.render();
@@ -323,6 +302,20 @@ async function boot(): Promise<void> {
           campaign.startAt(id);
         },
         fps: () => world.engine.getFps(),
+        reel,
+        /** An empty battlefield from the air, for the menu's map pictures (`tools/map-pictures.ts`). */
+        showMap: (map: MapId, focus: { x: number; y: number; z: number }, yaw: number, pitch: number, distance: number) => {
+          reel.stop();
+          landing.setVisible(false);
+          useMap(map);
+          dressMap(map);
+          camera.setMode('third');
+          camera.pitch = pitch;
+          camera.distance = distance;
+          camera.snap(focus, yaw);
+          // Settle the camera's easing at once: nothing else moves it while no battle runs.
+          for (let i = 0; i < 120; i++) camera.update(1 / 10, focus, 0);
+        },
         scene: world.scene,
         camera,
         session: () => controller?.session ?? null,

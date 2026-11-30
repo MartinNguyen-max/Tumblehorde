@@ -20,7 +20,7 @@ function run(state: MatchState, seconds: number): void {
   for (let t = 0; t < seconds; t += DT) stepMatch(state, inputs, DT);
 }
 
-function twoPlayers(map: 'meadow' | 'castle' | 'city', armySize: 15 | 25 | 40 = 15): MatchState {
+function twoPlayers(map: 'meadow' | 'castle' | 'city', armySize: 10 | 25 = 10): MatchState {
   return newMatch({ map, armySize, armies: [{ name: 'You', team: 0, isBot: false }, { name: 'Far', team: 1, isBot: false }] });
 }
 
@@ -58,7 +58,7 @@ describe('found in review', () => {
   });
 
   it('pincer wings keep their soldiers; nobody swaps sides once they are round the enemy', () => {
-    const state = twoPlayers('meadow', 40);
+    const state = twoPlayers('meadow', 25);
     place(commanderOf(state, 0), -40, 0, Math.PI / 2);
     soldiersOf(state, 1).slice(0, 15).forEach((f, i) => place(f, -16, (i - 7) * 0.9, -Math.PI / 2));
     for (const f of soldiersOf(state, 1).slice(15)) place(f, 90, 0);
@@ -76,7 +76,7 @@ describe('found in review', () => {
   }, LONG);
 
   it('splitting a holding army keeps each half on its own ground', () => {
-    const state = twoPlayers('meadow', 40);
+    const state = twoPlayers('meadow', 25);
     place(commanderOf(state, 0), -60, 0, Math.PI / 2);
     applyCommand(state, 0, { type: 'formation', formation: 'line' });
     run(state, 10);

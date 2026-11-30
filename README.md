@@ -106,3 +106,4 @@ Cloudflare Pages). Saves live in the player's browser; there is no database.
 Online play is hidden in a release build until a server is named. To switch it on, run the
 server anywhere Node 24 runs (`npm start -w server`, `PORT` env var; not on Vercel, it needs
 a long-lived WebSocket server) and build the client with `VITE_SERVER_URL=wss://your-server`.
+Step by step (Vercel, and hosting online play from your own PC): [docs/DEPLOY.md](docs/DEPLOY.md).

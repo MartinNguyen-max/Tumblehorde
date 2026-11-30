@@ -47,6 +47,18 @@ const TORCHES: Partial<Record<CampaignBattle['chapter'], readonly { x: number; z
   'greek-feast': [{ x: -12, z: -12 }, { x: 12, z: -12 }, { x: -12, z: 12 }, { x: 12, z: 12 }, { x: 0, z: -15 }, { x: 0, z: 15 }],
 };
 
+/** The scenery a story battle is fought in: its light, fires, torches, the duel's ring, the siege, the ship. */
+export function storyBattleSet(world: World, battle: CampaignBattle): BattleSet {
+  return new BattleSet(world, battle.settings.map, battle.time, {
+    burning: BURNING[battle.chapter] ?? false,
+    torches: TORCHES[battle.chapter] ?? [],
+    ring: battle.chapter === 'the-duel' ? DUEL_RING : undefined,
+    siege: battle.chapter === 'border-fort',
+    sewers: battle.chapter === 'sewers',
+    longship: battle.chapter === 'the-ship' ? 'story' : undefined,
+  });
+}
+
 function clock(seconds: number): string {
   const s = Math.ceil(seconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -77,14 +89,7 @@ export class StoryBattle {
       (view) => this.objective(view),
       FIRST_PERSON_BATTLES.has(battle.chapter) ? 'first' : undefined,
     );
-    this.set = new BattleSet(world, battle.settings.map, battle.time, {
-      burning: BURNING[battle.chapter] ?? false,
-      torches: TORCHES[battle.chapter] ?? [],
-      ring: battle.chapter === 'the-duel' ? DUEL_RING : undefined,
-      siege: battle.chapter === 'border-fort',
-      sewers: battle.chapter === 'sewers',
-      longship: battle.chapter === 'the-ship' ? 'story' : undefined,
-    });
+    this.set = storyBattleSet(world, battle);
     this.hint = new TutorialHint(battle.tutorial);
   }
 

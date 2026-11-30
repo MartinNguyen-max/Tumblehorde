@@ -23,7 +23,7 @@ function run(state: MatchState, seconds: number, onStep?: () => void): void {
 }
 
 function twoPlayers(): MatchState {
-  return newMatch({ armySize: 15, armies: [{ name: 'You', team: 0, isBot: false }, { name: 'Them', team: 1, isBot: false }] });
+  return newMatch({ armySize: 10, armies: [{ name: 'You', team: 0, isBot: false }, { name: 'Them', team: 1, isBot: false }] });
 }
 
 function hit(state: MatchState, target: Unit, attacker: Unit, damage = 10): void {
@@ -220,7 +220,7 @@ describe('advance', () => {
 describe('bot armies', () => {
   it('turn on the army that hurts them, even when another is nearer', () => {
     const state = newMatch({
-      armySize: 15,
+      armySize: 10,
       armies: [
         { name: 'You', team: 0, isBot: false },
         { name: 'Red', team: 1, isBot: true },

@@ -14,7 +14,7 @@ export type Faction = 'roman' | 'viking' | 'bandit' | 'zombie';
 
 export type Weapon = 'sword' | 'spear' | 'bow' | 'axe' | 'claw';
 export type GameMode = 'ffa' | 'teams';
-export type ArmySize = 15 | 25 | 40;
+export type ArmySize = 10 | 25;
 /** How the player's army holds its ground: one long line, two lines, or a ring around the commander. */
 export type Formation = 'line' | 'double' | 'circle' | 'wedge' | 'pincer' | 'square' | 'boar' | 'swarm';
 /** `legion` is swordsmen only. `mixed` (swordsmen, archers, cavalry) is parked for now but still works. */
