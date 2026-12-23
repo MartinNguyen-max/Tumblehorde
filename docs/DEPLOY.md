@@ -45,8 +45,8 @@ The game lives at **https://tumblehorde.mmaxlab.com**. `tumblehorde.vercel.app` 
    Then use **URL inspection** on `https://tumblehorde.mmaxlab.com/` and click
    **Request indexing**.
 
-The address is written in `client/index.html` (canonical, link previews), `client/public/robots.txt`
-and `client/public/sitemap.xml`. Change all three if it ever moves.
+The address is written in `client/index.html` (canonical, link previews), `client/public/robots.txt`,
+`client/public/sitemap.xml` and `client/public/how-to-play/index.html`. Change them all if it ever moves.
 
 ## 2. Install the tunnel program (once)
 
